@@ -1,0 +1,155 @@
+// หน้าแอดมิน: เมนู แดชบอร์ดงบแต้ม เกณฑ์ให้แต้ม ของรางวัล รีแต้ม · C = ตัวช่วยที่ app.js ส่งมาให้
+window.JMMAdmin = function (C) {
+  const { $, $$, esc, num, sg, toN, ymd, dmy, ic, fld, head, X, chips, U, uid, pop, closePop, toast, send, askPin } = C, rule = {};
+
+  // ================= เกณฑ์ให้แต้ม =================
+  // kind: tier = ตามช่วงราคา · per = ทุกกี่บาท · fix = คงที่ต่อครั้ง (fix ที่ pt 0 = พนักงานใส่แต้มเอง) · คิดตรงกับ calc_ ใน Code.gs
+  const RIC = { 'ซ่อม': 'tool', 'มือ 2': 'phone2', 'มือ 1': 'bag', 'ไถ่': 'pawn', 'ต่อดอก': 'money', 'ซื้อของ': 'gift' };
+  const PICK = ['star', 'tool', 'phone2', 'bag', 'pawn', 'money', 'gift', 'tag', 'store', 'heart', 'user', 'users', 'phone', 'chat', 'cake', 'pin2', 'cal', 'cam', 'list', 'edit'];
+  const DEF = () => [['ซ่อม', 'tier', 0, 0, [[300, 500, 1], [501, 1000, 2], [1001, 0, 3]]], ['มือ 2', 'per', 1000, 1], ['มือ 1', 'fix', 0, 1], ['ไถ่', 'per', 100, 1], ['ต่อดอก', 'per', 100, 1], ['ซื้อของ', 'per', 100, 1]].map((r, i) => ({ src: r[0], kind: r[1], per: r[2], pt: r[3], tiers: (r[4] || []).map(t => ({ lo: t[0], hi: t[1], pt: t[2] })), cap: 0, ic: '', on: 1, ord: i + 1 }));
+  rule.ic = r => C.P[r.ic] ? r.ic : RIC[r.src] || 'star';
+  rule.manual = r => r.kind === 'fix' && !+r.pt;
+  rule.calc = (r, a) => {
+    if (!r) return 0; let p = 0;
+    if (r.kind === 'fix') p = +r.pt;
+    else if (r.kind === 'tier') { const t = (r.tiers || []).find(x => a >= x.lo && (!x.hi || a < x.hi + 1)); p = t ? t.pt : 0; }
+    else p = +r.per ? Math.floor(a / r.per) * r.pt : 0;
+    return +r.cap ? Math.min(p, r.cap) : p;
+  };
+  rule.text = r => (r.kind === 'tier' ? (r.tiers || []).map(t => num(t.lo) + (t.hi ? ' ถึง ' + num(t.hi) + ' บาท' : ' บาทขึ้นไป') + ' ได้ ' + num(t.pt) + ' แต้ม') : [rule.manual(r) ? 'พนักงานใส่แต้มเอง' : r.kind === 'fix' ? 'ได้ ' + num(r.pt) + ' แต้มทุกครั้ง' : 'ทุก ' + num(r.per) + ' บาท ได้ ' + num(r.pt) + ' แต้ม']).concat(+r.cap ? ['ไม่เกิน ' + num(r.cap) + ' แต้มต่อครั้ง'] : []);
+  const R = () => C.D().rules.slice().sort((a, b) => a.ord - b.ord);
+  const saveRules = async L => { const pin = await askPin(); if (!pin) return; L.forEach((r, i) => r.ord = i + 1); closePop(); send('rules', { rules: L, pin }, { ram: 1 }); toast('บันทึกเกณฑ์แล้ว'); C.draw(); };
+  const back = (t, r) => '<div class="row"><button class="ib" data-a="adm" data-k="menu" aria-label="กลับ">' + ic('back') + '</button><h1>' + t + '</h1>' + (r || '') + '</div>';
+  function tryOut() {
+    const L = R().filter(r => +r.on), r = L.find(x => x.src === U.ts) || L[0]; if (!r) return ''; const a = toN(U.ta), p = rule.calc(r, a), v = U.dash && U.dash.vpt;
+    return chips('trysrc', L.map(x => [x.src, x.src]), r.src) + '<div class="row"><input type="text" id="tryamt" inputmode="decimal" aria-label="ยอดเงิน" class="f1" value="' + esc(U.ta) + '"><span>บาท ได้</span><b class="pt" id="trypt">' + num(p) + '</b><span>แต้ม</span></div><div class="mu" id="tryb">' + tryB(r, p, v) + '</div>';
+  }
+  const tryB = (r, p, v) => rule.manual(r) ? 'เกณฑ์นี้ให้พนักงานใส่แต้มเอง' : v ? 'คิดเป็นเงินประมาณ ' + (p * v).toFixed(2) + ' บาท จากทุนของรางวัล' : 'ใส่ทุนของรางวัลก่อน จึงจะเทียบเป็นบาทได้';
+  const vRules = () => back('เกณฑ์ให้แต้ม', '<button class="btn p sm" data-a="ruleedit">' + ic('plus', 18) + 'เพิ่ม</button>')
+    + '<div class="list">' + R().map((r, i) => '<button class="li' + (+r.on ? '' : ' off') + '" data-a="ruleedit" data-k="' + i + '"><span class="ico">' + ic(rule.ic(r)) + '</span><span class="f1"><b>' + esc(r.src) + '</b>' + (+r.on ? '' : ' <span class="tag">ปิดไว้</span>') + rule.text(r).map(t => '<span class="mu" style="display:block">' + t + '</span>').join('') + '</span>' + ic('edit') + '</button>').join('') + '</div>'
+    + '<div class="card col"><h2>ลองคิดแต้ม</h2><div id="try" class="col">' + tryOut() + '</div></div><button class="lnk" style="align-self:center" data-a="ruledef">ใช้ค่าเริ่มต้น</button>';
+  const icPick = v => '<div class="icp">' + PICK.map(n => '<button type="button" data-ic="' + n + '" aria-label="ไอคอน ' + n + '" aria-pressed="' + (n === v) + '">' + ic(n) + '</button>').join('') + '</div>';
+  function ruleEdit(i) {
+    const all = R(), old = i == null ? null : all[+i], r = JSON.parse(JSON.stringify(old || { src: '', kind: 'per', per: 100, pt: 1, tiers: [], cap: 0, ic: '', on: 1 })); r.tiers = r.tiers || [];
+    let kd = rule.manual(r) ? 'man' : r.kind, pos = old ? +i + 1 : all.length + 1, showIc = false; const b = pop('');
+    const read = () => { const g = k => $('[data-k="' + k + '"]', b); if (!g('src')) return; r.src = g('src').value.trim(); r.cap = Math.floor(toN(g('cap').value)); pos = Math.floor(toN(g('pos').value)) || pos; r.on = g('on').checked ? 1 : 0; if (g('per')) r.per = Math.floor(toN(g('per').value)); if (g('pt')) r.pt = Math.floor(toN(g('pt').value)); if ($('[data-t]', b)) r.tiers = $$('[data-t]', b).map(x => { const v = $$('input', x).map(y => y.value.trim()); return { lo: Math.floor(toN(v[0])), hi: Math.floor(toN(v[1])), pt: Math.floor(toN(v[2])), e: v.every(y => !y) }; }); };
+    const paint = () => {
+      if (kd === 'tier' && !r.tiers.length) r.tiers = [{ lo: '', hi: '', pt: '' }];
+      b.innerHTML = head(old ? 'แก้เกณฑ์' : 'เพิ่มเกณฑ์', X) + '<div class="row" style="align-items:flex-end"><button class="ico" id="ricb" aria-label="เลือกไอคอน" aria-expanded="' + showIc + '">' + ic(rule.ic(r), 24) + '</button><div class="f1">' + fld('ชื่องาน', 'src', r.src, { req: 1, ph: 'เช่น ซ่อม' }) + '</div></div>' + (showIc ? icPick(rule.ic(r)) : '')
+        + '<div class="mu">วิธีคิดแต้ม</div><div class="g2 kd">' + [['tier', 'ช่วงราคา', 'แต่ละช่วงได้ไม่เท่ากัน'], ['per', 'ทุกกี่บาท', 'เช่น ทุก 1,000 ได้ 1'], ['fix', 'คงที่ต่อครั้ง', 'ได้เท่ากันทุกยอด'], ['man', 'พนักงานใส่เอง', 'ไม่คิดให้']].map(k => '<button data-kd="' + k[0] + '" aria-pressed="' + (k[0] === kd) + '"><b>' + k[1] + '</b><span class="mu">' + k[2] + '</span></button>').join('') + '</div>'
+        + (kd === 'tier' ? '<div class="tr mu"><span>ตั้งแต่</span><span>ถึง</span><span>ได้แต้ม</span></div>' + r.tiers.map((t, j) => '<div class="tr" data-t="' + j + '">' + [['ตั้งแต่กี่บาท', t.e ? '' : t.lo, ''], ['ถึงกี่บาท', t.hi || '', 'ขึ้นไป'], ['ได้กี่แต้ม', t.e ? '' : t.pt, '']].map(x => '<input type="text" inputmode="numeric" aria-label="' + x[0] + '" value="' + esc(x[1]) + '" placeholder="' + x[2] + '">').join('') + '<button class="ib" data-del="' + j + '" aria-label="ลบช่วงนี้">' + ic('trash') + '</button></div>').join('') + '<button class="btn s sm" id="tadd">' + ic('plus', 18) + 'เพิ่มช่วง</button><div class="mu">ยอดที่ไม่อยู่ในช่วงไหนเลยจะไม่ได้แต้ม</div>'
+          : kd === 'per' ? '<div class="g2">' + fld('ทุกกี่บาท', 'per', r.per || '', { im: 'numeric' }) + fld('ได้กี่แต้ม', 'pt', r.pt || '', { im: 'numeric' }) + '</div>' : kd === 'fix' ? fld('ได้กี่แต้มต่อครั้ง', 'pt', r.pt || '', { im: 'numeric' }) : '')
+        + '<div class="g2">' + fld('แต้มสูงสุดต่อครั้ง', 'cap', r.cap || '', { im: 'numeric', ph: 'ไม่จำกัด' }) + fld('ลำดับที่แสดง', 'pos', pos, { im: 'numeric' }) + '</div><label class="ck"><input type="checkbox" data-k="on"' + (+r.on ? ' checked' : '') + '>เปิดใช้</label><div class="err" role="alert"></div><div class="' + (old ? 'g3' : 'g12') + '">' + (old ? '<button class="btn r" id="rdel">ลบ</button>' : '') + '<button class="btn" data-a="close">ยกเลิก</button><button class="btn p" id="rsave">บันทึก</button></div>';
+      const re = f => () => { read(); f(); paint(); };
+      $('#ricb', b).onclick = re(() => showIc = !showIc); $$('[data-ic]', b).forEach(x => x.onclick = re(() => { r.ic = x.dataset.ic; showIc = false; })); $$('[data-kd]', b).forEach(x => x.onclick = re(() => kd = x.dataset.kd));
+      $$('[data-del]', b).forEach(x => x.onclick = re(() => r.tiers.splice(+x.dataset.del, 1))); if ($('#tadd', b)) $('#tadd', b).onclick = re(() => { const l = r.tiers[r.tiers.length - 1]; r.tiers.push({ lo: l && l.hi ? l.hi + 1 : '', hi: '', pt: l && !l.e && l.pt ? l.pt + 1 : '' }); });
+      if (old) $('#rdel', b).onclick = () => { if (all.length < 2) return $('.err', b).textContent = 'ต้องเหลืออย่างน้อย 1 เกณฑ์ ถ้าไม่ใช้ให้ปิดแทน'; const d = $('#rdel', b); if (!d.dataset.ok) { d.dataset.ok = 1; d.textContent = 'กดอีกครั้ง'; return; } saveRules(all.filter(x => x !== old)); };
+      $('#rsave', b).onclick = () => {
+        read(); const bad = t => { $('.err', b).textContent = t; }, o = { src: r.src, kind: kd === 'man' ? 'fix' : kd, per: 0, pt: 0, tiers: [], cap: r.cap, ic: r.ic, on: r.on };
+        if (!o.src) return bad('ใส่ชื่องานก่อนนะคะ'); if (all.some(x => x !== old && x.src === o.src)) return bad('มีชื่อนี้อยู่แล้ว');
+        if (kd === 'per') { o.per = r.per; o.pt = r.pt; if (o.per < 1 || o.pt < 1) return bad('ใส่จำนวนบาทและแต้ม อย่างน้อย 1'); }
+        if (kd === 'fix') { o.pt = r.pt; if (o.pt < 1) return bad('ใส่แต้ม อย่างน้อย 1'); }
+        if (kd === 'tier') { const T = o.tiers = r.tiers.filter(t => !t.e).map(t => ({ lo: t.lo || 0, hi: t.hi || 0, pt: t.pt || 0 })).sort((x, y) => x.lo - y.lo); if (!T.length) return bad('ใส่ช่วงราคาอย่างน้อย 1 ช่วง'); for (let j = 0; j < T.length; j++) { if (T[j].hi && T[j].hi < T[j].lo) return bad('ช่วงที่เริ่ม ' + num(T[j].lo) + ' บาท ราคาสิ้นสุดน้อยกว่าราคาเริ่ม'); if (j && (!T[j - 1].hi || T[j - 1].hi >= T[j].lo)) return bad('ช่วงที่เริ่ม ' + num(T[j].lo) + ' บาท ซ้อนกับช่วงก่อนหน้า'); } }
+        const L = all.filter(x => x !== old); L.splice(Math.max(0, Math.min(L.length, pos - 1)), 0, o); saveRules(L);
+      };
+    };
+    paint(); if (!old) $('[data-k=src]', b).focus();
+  }
+
+  // ================= แดชบอร์ด =================
+  const bud = () => (C.D().cfg || {}).budget || null, today = () => ymd(new Date()), mAdd = n => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() + n, 1); };
+  const range = () => U.dr === 'm' ? [ymd(mAdd(0)), today()] : U.dr === '6' ? [ymd(mAdd(-5)), today()] : U.dr === 'pick' ? U.dp : ['', ''];
+  async function loadDash() {   // ช่วงที่เลือก + รอบงบ + ทุนของรางวัล
+    if (U.dl) return; const pin = await askPin(); if (!pin) return; U.dl = 1; U.de = ''; const k = range().join(), g = bud();
+    try { const [a, b, w] = await Promise.all([API.call('dash', { from: range()[0], to: range()[1], pin }), g ? API.call('dash', { from: g.from, to: '', pin }) : null, API.call('rwAll', { pin })]); U.dash = a; U.db = b; U.cost = {}; w.forEach(x => U.cost[x.id] = x.cost); } catch (e) { U.de = e.message.replace(/^!/, ''); }
+    U.dl = 0; if (U.v === 'adm') C.soft(); if (k !== range().join() || g !== bud() && JSON.stringify(g) !== JSON.stringify(bud())) loadDash();
+  }
+  function budgetCard(mini) {
+    const g = bud(), d = U.db;
+    if (!g) return mini ? '<div class="mu">ยังไม่ได้ตั้งงบ</div>' : '<div class="card col"><b>ยังไม่ได้ตั้งงบ</b><div class="mu">ตั้งงบเป็นบาท ระบบจะเตือนเมื่อแจกใกล้เกิน</div><button class="btn s" data-a="budget">ตั้งงบ</button></div>';
+    if (!d) return mini ? '<div class="mu">' + (U.de ? esc(U.de) : 'กำลังคำนวณ…') + '</div>' : '';
+    const a = d.sum.cost, l = d.left.baht, rest = g.baht - a - l, w = x => Math.max(0, Math.min(100, x / g.baht * 100)), w1 = w(a), st = a > g.baht ? ['r', 'เกินงบแล้ว'] : rest < 0 ? ['a', 'ถ้าแลกหมดจะเกินงบ'] : ['g', 'ยังอยู่ในงบ'];
+    if (mini) return '<div class="row"><span class="f1">จ่ายไป <b>' + num(a) + '</b> จากงบ ' + num(g.baht) + ' บาท</span><b>' + Math.round(a / g.baht * 100) + '%</b></div><div class="bbar"><i class="' + (a > g.baht ? 'over' : 'okk') + '" style="width:' + w1 + '%"></i></div>';
+    const li = (c, t, v) => '<div class="row"><span class="sw ' + c + '"></span><span class="f1">' + t + '</span><b>' + num(v) + ' บาท</b></div>';
+    return '<div class="card col"><div class="row"><b class="f1">งบรอบนี้ ' + num(g.baht) + ' บาท</b><span class="tag ' + st[0] + '">' + st[1] + '</span></div><div class="bbar big" role="img" aria-label="จ่ายไป ' + num(a) + ' บาท แต้มค้างอีก ' + num(l) + ' บาท จากงบ ' + num(g.baht) + ' บาท"><i class="paid" style="width:' + w1 + '%"></i><i class="owe" style="width:' + Math.min(100 - w1, w(l)) + '%"></i></div>' + li('paid', 'จ่ายเป็นของรางวัลไปแล้ว', a) + li('owe', 'ถ้าลูกค้าแลกแต้มค้างทั้งหมด', l) + (rest < 0 ? li('neg', 'เกินงบ', -rest) : li('rest', 'งบที่เหลือจริง', rest)) + '<div class="mu">นับตั้งแต่ ' + dmy(g.from) + '</div></div>';
+  }
+  const wideNow = () => innerWidth >= 900;
+  function vDash() {
+    const d = U.dash, top = back('งบแต้ม', '<button class="btn sm" data-a="budget">ตั้งงบ</button>') + '<div class="col">' + chips('dr', [['m', 'เดือนนี้'], ['6', '6 เดือนล่าสุด'], ['all', 'ทั้งหมด'], ['pick', 'เลือกวัน']], U.dr) + (U.dr === 'pick' ? '<div class="g2"><label class="fld"><span>ตั้งแต่</span><input type="date" data-dp="0" value="' + esc(U.dp[0]) + '"></label><label class="fld"><span>ถึง</span><input type="date" data-dp="1" value="' + esc(U.dp[1]) + '"></label></div>' : '') + '</div>';
+    if (!d) return top + '<div class="card empty">' + (U.de ? esc(U.de) + '<br><button class="lnk" data-a="dashre">ลองใหม่</button>' : 'กำลังคำนวณ…') + '</div>';
+    const s = d.sum, by = { used: 'จากทุนของที่แลกไป', list: 'เฉลี่ยจากของที่เปิดแลก' }[d.vptBy], tile = (l, v, u, x) => '<div class="card"><span class="mu">' + l + '</span><div class="big">' + v + ' <small>' + u + '</small></div><span class="mu">' + x + '</span></div>';
+    const mon = [...Array(6)].map((_, i) => { const x = mAdd(i - 5), k = ymd(x).slice(0, 7), m = d.months.find(y => y.m === k) || { in: 0, out: 0 }; return { t: x.toLocaleDateString('th-TH', { month: 'short' }), i: m.in, o: m.out }; }), mx = Math.max(1, ...mon.flatMap(m => [m.i, m.o]));
+    const bar = (v, c, t) => '<div class="bw" title="' + t + ' ' + num(v) + ' แต้ม"><span>' + num(v) + '</span><i class="' + c + '" style="height:' + Math.round(v / mx * 100) + 'px"></i></div>';
+    const sm = Math.max(1, ...d.src.map(x => x.pts)), cost = U.cost || {}, q = id => (d.rw.find(x => x.id === id) || { qty: 0 }).qty, W = C.D().rewards.filter(w => +w.on && cost[w.id] > 0).map(w => ({ n: w.name, p: w.pts, c: cost[w.id], q: q(w.id), v: cost[w.id] / w.pts })).sort((a, b) => b.v - a.v), avg = d.vpt;
+    return top + '<div class="dg">'
+      + (d.miss.length || s.noCost ? '<div class="warn wfull">' + (d.miss.length ? 'ยังไม่ได้ใส่ทุน: ' + esc(d.miss.slice(0, 5).join(', ')) + (d.miss.length > 5 ? ' และอีก ' + (d.miss.length - 5) + ' อย่าง ' : ' ') : '') + (s.noCost ? 'มี ' + num(s.noCost) + ' ครั้งที่แลกของตอนยังไม่มีทุน ' : '') + 'ตัวเลขบาทจึงต่ำกว่าจริง' + (d.miss.length ? ' <button data-a="adm" data-k="rew">ไปใส่ทุน</button>' : '') + '</div>' : '')
+      + (wideNow() ? '' : budgetCard()) + '<div class="tiles wfull">' + tile('ลูกค้าได้แต้มไป', num(s.in), 'แต้ม', 'จากยอด ' + num(s.amt) + ' บาท') + tile('ใช้แล้ว', num(s.out), 'แต้ม', 'ค้างอยู่ ' + num(d.left.pts) + ' แต้ม') + tile('1 แต้มมีค่าจริง', by ? d.vpt.toFixed(2) : '-', 'บาท', by || 'ใส่ทุนของรางวัลก่อน') + tile('คืนให้ลูกค้า', by && s.amt ? num(d.give) : '-', '%', 'ของยอดขายที่ให้แต้ม') + '</div>'
+      + '<div class="col gp">' + (wideNow() ? budgetCard() : '') + '<div class="card col"><h2>แต้มไปกับงานไหน</h2>' + (d.src.length ? d.src.map(x => '<div><div class="row"><span class="f1">' + esc(x.src || 'ไม่ระบุ') + '</span><b>' + num(x.pts) + ' แต้ม</b><span class="mu ab">≈ ' + num(x.baht) + ' บาท</span></div><div class="hb"><i style="width:' + x.pts / sm * 100 + '%"></i></div></div>').join('') : '<div class="mu">ยังไม่มีการให้แต้มในช่วงนี้</div>')
+      + (s.edited ? '<div class="mu">พนักงานให้แต้มไม่ตรงเกณฑ์ ' + num(s.edited) + ' ครั้ง รวม ' + sg(s.over) + ' แต้ม</div>' : '') + (s.reset ? '<div class="mu">รีแต้มทิ้งไป ' + num(s.reset) + ' แต้ม (ไม่นับเป็นการใช้)</div>' : '') + '</div></div>'
+      + '<div class="col gp"><div class="card col"><h2>แต้มที่แจกและใช้ 6 เดือนล่าสุด</h2><div class="row"><span class="sw gin"></span><span class="mu">แจก</span><span class="sw gout"></span><span class="mu">ใช้</span></div><div class="ch" role="img" aria-label="' + mon.map(m => m.t + ' แจก ' + m.i + ' ใช้ ' + m.o).join(', ') + '">' + mon.map(m => '<div>' + bar(m.i, 'gin', m.t + ' แจก') + bar(m.o, 'gout', m.t + ' ใช้') + '</div>').join('') + '</div><div class="chx">' + mon.map(m => '<span>' + m.t + '</span>').join('') + '</div></div>'
+      + (W.length ? '<div class="card"><h2>ของรางวัลชิ้นไหนแพงเกินไป</h2><table><thead><tr><th>ของรางวัล</th><th>แต้ม</th><th>ทุน</th><th>แลกไป</th><th>บาทต่อแต้ม</th></tr></thead><tbody>' + W.map(w => '<tr><td><b>' + esc(w.n) + '</b>' + (avg && w.v > avg * 1.1 ? ' <span class="tag a">สูงกว่าเฉลี่ย</span>' : '') + '</td><td>' + num(w.p) + '</td><td>' + num(w.c) + '</td><td>' + num(w.q) + '</td><td><b>' + w.v.toFixed(2) + '</b></td></tr>').join('') + '</tbody></table></div>' : '') + '</div></div>';
+  }
+  function budgetPop() {
+    const g = bud() || { baht: '', from: ymd(new Date(new Date().getFullYear(), new Date().getMonth() < 6 ? 0 : 6, 1)) };
+    const b = pop(head('ตั้งงบแต้ม', X) + fld('งบทั้งรอบ (บาท)', 'baht', g.baht ? num(g.baht) : '', { req: 1, im: 'numeric', c: 'big' }) + '<label class="fld"><span>เริ่มนับรอบนี้ตั้งแต่</span><input type="date" data-k="from" value="' + esc(g.from) + '"></label><div class="mu">คิดจากทุนของรางวัลที่แลกไปตั้งแต่วันนี้เป็นต้นไป บวกมูลค่าแต้มที่ลูกค้ายังไม่ได้ใช้</div><div class="err" role="alert"></div><div class="g12"><button class="btn" data-a="close">ยกเลิก</button><button class="btn p" id="bsv">บันทึก</button></div>'.replace('ตั้งแต่วันนี้เป็นต้นไป', 'ตั้งแต่วันเริ่มรอบ'));
+    $('#bsv', b).onclick = async () => { const v = Math.floor(toN($('[data-k=baht]', b).value)), f = $('[data-k=from]', b).value; if (v < 1) return $('.err', b).textContent = 'ใส่งบเป็นบาทก่อนนะคะ'; if (!f) return $('.err', b).textContent = 'เลือกวันเริ่มรอบ'; saveBudget(v, f); };
+  }
+  async function saveBudget(baht, from) { const pin = await askPin(); if (!pin) return; closePop(); send('cfgSave', { cfg: { budget: { baht, from } }, pin }, { ram: 1 }); U.db = null; toast('บันทึกงบแล้ว'); C.draw(); loadDash(); }
+
+  // ================= รีแต้ม / คืนแต้ม =================
+  async function resetPop(err) {
+    const pin = await askPin(); if (!pin) return;
+    if (C.pending()) return pop(head('รีแต้มทั้งหมด', X) + '<div class="warn">ยังมีรายการที่ไม่ได้บันทึกลงชีท รอให้บันทึกครบก่อนแล้วลองใหม่</div><button class="btn" data-a="close">รับทราบ</button>');
+    let w = pop(head('รีแต้มทั้งหมด', X) + '<div class="empty">กำลังนับแต้ม…</div>'), f;
+    try { f = await API.call('resetInfo', { pin }); } catch (e) { if (w.isConnected) pop(head('รีแต้มทั้งหมด', X) + '<div class="warn">' + esc(e.message.replace(/^!/, '')) + '</div><button class="btn" data-a="reset">ลองใหม่</button>'); return; }
+    if (!w.isConnected) return; const l = f.last, un = l && !l.undo;
+    const last = l ? '<div class="row"><div class="f1">รีครั้งล่าสุด ' + dmy(ymd(new Date(l.at))) + '<br><span class="mu">' + num(l.n) + ' คน ' + num(l.pts) + ' แต้ม โดย ' + esc(l.by) + (un ? '' : ' (คืนแต้มแล้ว)') + '</span></div>' + (un ? '<button class="btn sm" id="un">คืนแต้ม</button>' : '') + '</div>' : '';
+    if (!f.n) { w = pop(head('รีแต้มทั้งหมด', X) + '<div class="empty">ตอนนี้ทุกคนมี 0 แต้มอยู่แล้ว</div>' + last); }
+    else {
+      w = pop(head('รีแต้มทั้งหมด', X) + '<div class="dang"><b>จะล้างแต้มของลูกค้า ' + num(f.n) + ' คน</b><br>รวม <b>' + num(f.pts) + '</b> แต้ม' + (f.baht ? ' (ประมาณ ' + num(f.baht) + ' บาท)' : '') + '<br>ทุกคนจะเหลือ 0 แต้ม ประวัติเดิมยังดูได้</div>' + last + fld('หมายเหตุ', 'note', '', { ph: 'เช่น รอบ ก.ค. ถึง ธ.ค.' }) + confirmBox(f.text, 'ล้างแต้มทั้งหมด', 'dr'));
+      bindConfirm(w, f.text, err, (p, rid) => API.call('resetAll', { rid, pin: p, confirm: f.text, n: f.n, pts: f.pts, note: $('[data-k=note]', w).value.trim() }), async r => {
+        await C.reload(); const g = bud(); w = pop(head('รีแต้มแล้ว', X) + '<div>ล้างแต้ม ' + num(r.n) + ' คน รวม ' + num(r.pts) + ' แต้ม ทุกคนเริ่มที่ 0 แล้ว</div>' + (g ? '<button class="btn s" id="nb">เริ่มนับงบรอบใหม่ตั้งแต่วันนี้</button>' : '') + '<button class="btn p" data-a="close">เสร็จ</button>'); if (g) $('#nb', w).onclick = () => saveBudget(g.baht, today());
+      }, m => resetPop(m));
+    }
+    if (un) $('#un', w).onclick = () => undoPop(l, f.undoText);
+  }
+  const confirmBox = (text, bt, c) => '<label class="fld"><span>รหัสแอดมิน</span><input type="password" data-k="cpin" inputmode="numeric" autocomplete="off"></label><label class="fld"><span>พิมพ์ข้อความนี้เพื่อยืนยัน: <b style="color:var(--tx);font-size:15px">' + esc(text) + '</b></span><input type="text" data-k="ctext" autocomplete="off"></label><div class="err" role="alert"></div><div class="g12"><button class="btn" data-a="close">ยกเลิก</button><button class="btn ' + c + '" id="cgo" disabled>' + bt + '</button></div>';
+  function bindConfirm(b, text, err, call, okk, fresh) {   // เน็ตหลุด = ส่ง rid เดิมซ้ำ จึงไม่ล้าง/คืนซ้ำ
+    const p = $('[data-k=cpin]', b), t = $('[data-k=ctext]', b), g = $('#cgo', b), er = $('.err', b), rid = uid(), same = () => p.value && t.value.trim() === text; er.textContent = err || '';
+    [p, t].forEach(i => i.oninput = () => { g.disabled = !same(); er.textContent = ''; });
+    g.onclick = async () => {
+      if (!same()) return; const lb = g.textContent; g.disabled = true; g.textContent = 'กำลังทำ…'; er.textContent = '';
+      try { const r = await call(p.value, rid); U.h = {}; U.dash = U.db = null; await okk(r); C.draw(); loadDash(); }
+      catch (e) { if (!b.isConnected) return toast(e.message.replace(/^!/, '')); g.textContent = lb; if (e.message[0] === '!') return fresh(e.message.slice(1)); er.textContent = e.net ? 'ยังไม่ได้รับคำตอบ กดอีกครั้งได้ ระบบจะไม่ทำซ้ำ' : e.message; g.disabled = false; }
+    };
+  }
+  function undoPop(l, text, err) {
+    const b = pop(head('คืนแต้มที่รีไป', X) + '<div class="warn"><b>จะคืนแต้มให้ลูกค้า ' + num(l.n) + ' คน</b><br>รวม ' + num(l.pts) + ' แต้ม ที่รีไปเมื่อ ' + dmy(ymd(new Date(l.at))) + '<br>แต้มที่ได้หลังจากนั้นยังอยู่ครบ</div>' + confirmBox(text, 'คืนแต้ม', 'p'));
+    bindConfirm(b, text, err, (pin, rid) => API.call('resetUndo', { rid, pin, id: l.id, confirm: text }), async () => { await C.reload(); closePop(); toast('คืนแต้มแล้ว'); }, m => undoPop(l, text, m));
+  }
+
+  // ================= เมนู =================
+  const mi = (a, k, i, c, t, d) => '<button class="li" data-a="' + a + '" data-k="' + k + '"><span class="ico ' + c + '">' + ic(i) + '</span><span class="f1"><b>' + t + '</b><span class="mu" style="display:block">' + d + '</span></span></button>';
+  const vMenu = () => '<div class="row"><h1>แอดมิน</h1><button class="btn sm" data-a="lock">ออก</button></div><button class="card col bcard" data-a="adm" data-k="dash"><span class="row"><b class="f1">งบแต้มรอบนี้</b><span class="lnk">ดูแดชบอร์ด</span></span>' + budgetCard(1) + '</button><div class="list">'
+    + mi('adm', 'dash', 'chart', '', 'แดชบอร์ดงบแต้ม', 'แจกไปเท่าไร คิดเป็นกี่บาท') + mi('adm', 'rules', 'star', '', 'เกณฑ์ให้แต้ม', esc(R().filter(r => +r.on).map(r => r.src).join(' '))) + mi('adm', 'rew', 'gift', '', 'ของรางวัล', 'เพิ่ม แก้ และใส่ทุนต่อชิ้น')
+    + C.formMenu(mi) + mi('import', '', 'users', 'b', 'ดึงลูกค้าเก่า', 'จากงานจำนำและซ่อม') + mi('dups', '', 'user', 'b', 'ตรวจคนซ้ำ', C.D().dup ? 'รอตรวจ ' + num(C.D().dup) + ' คู่' : 'ไม่มีคู่ที่รอตรวจ') + mi('reset', '', 'warn', 'r', 'รีแต้มทั้งหมด', 'เริ่มรอบใหม่ ทุกคนเป็น 0 แต้ม') + '</div>' + C.verLine();
+  const vLock = () => '<div class="card col" style="align-items:center;text-align:center;padding:26px 14px"><span class="ico" style="width:56px;height:56px">' + ic('gear', 28) + '</span><h1>หน้าแอดมิน</h1><div class="mu">ต้องใส่รหัสแอดมินก่อนเข้า ไม่ใช้งาน 10 นาทีจะล็อกเอง</div><button class="btn p" data-a="unlock">ใส่รหัส</button></div>' + C.verLine();
+  const open = () => { if (U.av === 'dash' || U.av === 'menu' || U.av === 'rew' || U.av === 'rules') loadDash(); };
+  U.dr = '6'; U.dp = [ymd(mAdd(0)), today()]; U.av = 'menu'; U.ta = '800'; U.ts = '';
+  return {
+    rule, icPick, RIC, back, DEF,
+    view: () => !C.unlocked() ? vLock() : ({ menu: vMenu, dash: vDash, rules: vRules, rew: C.vRew, forms: C.vForms }[U.av] || vMenu)(),
+    enter: async () => { U.av = 'menu'; if (await askPin()) { if (U.v !== 'adm') return; C.draw(); open(); } },
+    A: {
+      adm: k => { U.av = k; C.draw(); scrollTo(0, 0); open(); }, unlock: async () => { if (await askPin()) { C.draw(); open(); } }, lock: () => { C.lock(); U.av = 'menu'; U.dash = U.db = U.cost = null; A_use(); },
+      ruleedit: k => ruleEdit(k), trysrc: k => { U.ts = k; $('#try').innerHTML = tryOut(); }, budget: budgetPop, dashre: () => { U.de = ''; C.draw(); loadDash(); }, reset: () => resetPop(),
+      ruledef: () => { const b = pop(head('ใช้ค่าเริ่มต้น', X) + '<div>เกณฑ์ที่ตั้งไว้ทั้งหมดจะถูกแทนด้วยค่าเริ่มต้น แต้มที่ลูกค้าได้ไปแล้วไม่เปลี่ยน</div><div class="g2"><button class="btn" data-a="close">ยกเลิก</button><button class="btn p" id="rd">ใช้ค่าเริ่มต้น</button></div>'); $('#rd', b).onclick = () => saveRules(DEF()); },
+      dr: k => { U.dr = k; C.draw(); loadDash(); }
+    },
+    input: t => {
+      if (t.id === 'tryamt') { U.ta = t.value; const L = R().filter(r => +r.on), r = L.find(x => x.src === U.ts) || L[0], p = rule.calc(r, toN(U.ta)); $('#trypt').textContent = num(p); $('#tryb').textContent = tryB(r, p, U.dash && U.dash.vpt); return true; }
+      if (t.dataset.dp) { U.dp[+t.dataset.dp] = t.value; loadDash(); return true; }
+    }
+  };
+  function A_use() { C.nav('use'); }
+};
