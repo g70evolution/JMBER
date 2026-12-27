@@ -4,10 +4,12 @@ window.JMMAdmin = function (C) {
 
   // ================= เกณฑ์ให้แต้ม =================
   // kind: tier = ตามช่วงราคา · per = ทุกกี่บาท · fix = คงที่ต่อครั้ง (fix ที่ pt 0 = พนักงานใส่แต้มเอง) · คิดตรงกับ calc_ ใน Code.gs
-  const RIC = { 'ซ่อม': 'tool', 'มือ 2': 'phone2', 'มือ 1': 'bag', 'ไถ่': 'pawn', 'ต่อดอก': 'money', 'ซื้อของ': 'gift' };
+  const RIC = { 'ซ่อม': 'tool', 'มือ 2': 'phone2', 'มือ 1': 'bag', 'ไถ่': 'pawn', 'ต่อดอก': 'money', 'ซื้อของ': 'gift', 'ซิม': 'tag', 'เติมเงิน': 'phone' };
   const PICK = ['star', 'tool', 'phone2', 'bag', 'pawn', 'money', 'gift', 'tag', 'store', 'heart', 'user', 'users', 'phone', 'chat', 'cake', 'pin2', 'cal', 'cam', 'list', 'edit'];
-  const DEF = () => [['ซ่อม', 'tier', 0, 0, [[300, 500, 1], [501, 1000, 2], [1001, 0, 3]]], ['มือ 2', 'per', 1000, 1], ['มือ 1', 'fix', 0, 1], ['ไถ่', 'per', 100, 1], ['ต่อดอก', 'per', 100, 1], ['ซื้อของ', 'per', 100, 1]].map((r, i) => ({ src: r[0], kind: r[1], per: r[2], pt: r[3], tiers: (r[4] || []).map(t => ({ lo: t[0], hi: t[1], pt: t[2] })), cap: 0, ic: '', on: 1, ord: i + 1 }));
+  // เกณฑ์เดียวทั้งร้าน ทุก 20 บาท ได้ 1 แต้ม (เติมเงินได้ครึ่งเดียว) · 10 แต้ม = ของรางวัล 1 บาท · ไถ่คิดจากดอกเท่านั้น
+  const PTB = 10, DEF = () => [['ซ่อม', 20], ['มือ 2', 20], ['มือ 1', 20], ['ไถ่', 20], ['ต่อดอก', 20], ['ซื้อของ', 20], ['ซิม', 20], ['เติมเงิน', 40]].map((r, i) => ({ src: r[0], kind: 'per', per: r[1], pt: 1, tiers: [], cap: 0, ic: '', on: 1, ord: i + 1 }));
   rule.ic = r => C.P[r.ic] ? r.ic : RIC[r.src] || 'star';
+  rule.interest = s => /ไถ่/.test(s || '');   // งานที่ต้องใส่เฉพาะดอก ไม่รวมเงินต้น
   rule.manual = r => r.kind === 'fix' && !+r.pt;
   rule.calc = (r, a) => {
     if (!r) return 0; let p = 0;
@@ -30,7 +32,7 @@ window.JMMAdmin = function (C) {
     + '<div class="card col"><h2>ลองคิดแต้ม</h2><div id="try" class="col">' + tryOut() + '</div></div><button class="lnk" style="align-self:center" data-a="ruledef">ใช้ค่าเริ่มต้น</button>';
   const icPick = v => '<div class="icp">' + PICK.map(n => '<button type="button" data-ic="' + n + '" aria-label="ไอคอน ' + n + '" aria-pressed="' + (n === v) + '">' + ic(n) + '</button>').join('') + '</div>';
   function ruleEdit(i) {
-    const all = R(), old = i == null ? null : all[+i], r = JSON.parse(JSON.stringify(old || { src: '', kind: 'per', per: 100, pt: 1, tiers: [], cap: 0, ic: '', on: 1 })); r.tiers = r.tiers || [];
+    const all = R(), old = i == null ? null : all[+i], r = JSON.parse(JSON.stringify(old || { src: '', kind: 'per', per: 20, pt: 1, tiers: [], cap: 0, ic: '', on: 1 })); r.tiers = r.tiers || [];
     let kd = rule.manual(r) ? 'man' : r.kind, pos = old ? +i + 1 : all.length + 1, showIc = false; const b = pop('');
     const read = () => { const g = k => $('[data-k="' + k + '"]', b); if (!g('src')) return; r.src = g('src').value.trim(); r.cap = Math.floor(toN(g('cap').value)); pos = Math.floor(toN(g('pos').value)) || pos; r.on = g('on').checked ? 1 : 0; if (g('per')) r.per = Math.floor(toN(g('per').value)); if (g('pt')) r.pt = Math.floor(toN(g('pt').value)); if ($('[data-t]', b)) r.tiers = $$('[data-t]', b).map(x => { const v = $$('input', x).map(y => y.value.trim()); return { lo: Math.floor(toN(v[0])), hi: Math.floor(toN(v[1])), pt: Math.floor(toN(v[2])), e: v.every(y => !y) }; }); };
     const paint = () => {
@@ -137,7 +139,7 @@ window.JMMAdmin = function (C) {
   const open = () => { if (U.av === 'dash' || U.av === 'menu' || U.av === 'rew' || U.av === 'rules') loadDash(); };
   U.dr = '6'; U.dp = [ymd(mAdd(0)), today()]; U.av = 'menu'; U.ta = '800'; U.ts = '';
   return {
-    rule, icPick, RIC, back, DEF,
+    rule, icPick, RIC, back, DEF, PTB,
     view: () => !C.unlocked() ? vLock() : ({ menu: vMenu, dash: vDash, rules: vRules, rew: C.vRew, forms: C.vForms }[U.av] || vMenu)(),
     enter: async () => { U.av = 'menu'; if (await askPin()) { if (U.v !== 'adm') return; C.draw(); open(); } },
     A: {
