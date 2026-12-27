@@ -1,5 +1,5 @@
 (function () {
-  const VER = '0.2.2', $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)], ls = localStorage;
+  const VER = '0.2.3', $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)], ls = localStorage;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const num = n => Number(n || 0).toLocaleString('en-US'), sg = n => (n > 0 ? '+' : n < 0 ? '−' : '') + num(Math.abs(n)), dig = s => String(s || '').replace(/\D/g, ''), toN = s => +String(s || '').replace(/[^\d.]/g, '') || 0;
   const nz = s => String(s || '').toLowerCase().replace(/[\u0E48-\u0E4C\s-]/g, '');   // ตัดวรรณยุกต์และช่องว่างตอนค้นหา
@@ -31,7 +31,7 @@
     const d = o.d, m = D.M.find(x => x.id === d.id), t = { id: o.d.rid, at: o.at, mid: d.id, name: m ? nm(m) : '', amt: 0, bill: '', rw: '', qty: 0, by: '', note: d.note || '', ref: '', x: d.x || {}, void: 0, wait: 1 };
     if (o.a === 'memSave') up(D.M, d.m.id || o.tmp, Object.assign(d.m.id ? {} : { pts: 0, face: 0, src: 'หน้าร้าน', since: ymd(new Date(o.at)) }, d.m, { id: d.m.id || o.tmp, last: ymd(new Date(o.at)) }));
     if (o.a === 'earn' && m) { up(D.M, d.id, { pts: m.pts + d.pts }); D.today.in += d.pts; D.tx.unshift(Object.assign(t, { k: 'earn', src: d.src, amt: d.amt, pts: d.pts, bill: d.bill })); }
-    if (o.a === 'redeem' && m) { const w = D.rewards.find(x => x.id === d.rw) || {}, p = o.cost; up(D.M, d.id, { pts: m.pts - p }); D.today.out += p; if (w.id) up(D.rewards, w.id, { qty: w.qty - d.qty }); D.tx.unshift(Object.assign(t, { k: 'redeem', pts: -p, rw: w.name || '', qty: d.qty })); }
+    if (o.a === 'redeem' && m) { const w = D.rewards.find(x => x.id === d.rw) || {}, p = o.cost; up(D.M, d.id, { pts: m.pts - p }); D.today.out += p; if (w.id) up(D.rewards, w.id, { qty: w.qty - d.qty }); D.tx.unshift(Object.assign(t, { k: 'redeem', pts: -p, rw: w.name || 'แบบระบุแต้ม', qty: d.qty || 1 })); }
     if (o.a === 'cancel') { const x = D.tx.find(y => y.id === d.tx), mm = x && D.M.find(y => y.id === x.mid); if (!x) return; up(D.tx, x.id, { void: 1 }); if (mm) up(D.M, mm.id, { pts: mm.pts - x.pts }); if (isToday(x)) D.today[x.pts > 0 ? 'in' : 'out'] -= Math.abs(x.pts); const w = x.k === 'redeem' && D.rewards.find(y => y.name === x.rw); if (w) up(D.rewards, w.id, { qty: w.qty + x.qty }); D.tx.unshift(Object.assign(t, { mid: x.mid, name: x.name, k: 'cancel', pts: -x.pts, rw: x.rw, ref: x.id, note: d.why })); }
     if (o.a === 'rwSave') up(D.rewards, d.r.id || o.tmp, d.r.id ? d.r : Object.assign({}, d.r, { id: o.tmp }));
     if (o.a === 'rules') D.rules = d.rules;
@@ -79,7 +79,7 @@
   const sortChips = (a, L, s) => chips(a, L.map(x => [x[0], x[1] + (x[0] === s[0] ? (s[1] > 0 ? ' ↑' : ' ↓') : '')]), s[0]);
   const seg = (a, L, on) => '<div class="seg">' + L.map(x => '<button class="' + (x[0] === on ? 'on' : '') + '" aria-pressed="' + (x[0] === on) + '" data-a="' + a + '" data-k="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>';
   const av = m => '<span class="av" aria-hidden="true">' + esc((m.nn || (m.fn !== NONAME && m.fn) || '?').replace(/^[เแโใไ]/, '').slice(0, 1)) + '</span>', head = (t, r) => '<div class="row"><h1>' + t + '</h1>' + (r || '') + '</div>', X = '<button class="ib" data-a="close" aria-label="ปิด">' + ic('x') + '</button>';
-  const memRow = (m, a, on) => '<button class="li' + (on ? ' on' : '') + '" data-a="' + a + '" data-id="' + m.id + '">' + av(m) + '<span class="f1"><span class="b el" style="display:block">' + esc(full(m)) + '</span><span class="mu">' + esc([tel(m.t1) || 'ไม่มีเบอร์', m.src].filter(Boolean).join(' · ')) + '</span></span><span class="pt m">' + num(m.pts) + '<small>แต้ม</small></span></button>';
+  const memRow = (m, a, on, ex) => '<button class="li' + (on ? ' on' : '') + '" data-a="' + a + '" data-id="' + m.id + '">' + av(m) + '<span class="f1"><span class="b el" style="display:block">' + esc(full(m)) + '</span><span class="mu">' + esc([ex, tel(m.t1) || 'ไม่มีเบอร์', m.src].filter(Boolean).join(' · ')) + '</span></span><span class="pt m">' + num(m.pts) + '<small>แต้ม</small></span></button>';
   const fld = (l, k, v, o) => { o = o || {}; return '<label class="fld ' + (o.c || '') + '"><span>' + l + (o.req ? ' <em>*</em>' : '') + '</span><input type="' + (o.t || 'text') + '" data-k="' + k + '" value="' + esc(v) + '" placeholder="' + esc(o.ph || '') + '"' + (o.im ? ' inputmode="' + o.im + '"' : '') + ' autocomplete="off"></label>'; };
   // ฟอร์มสมาชิก: ช่องตามที่แอดมินตั้ง (js/form.js) · ask = เน้นช่องที่ยังว่างให้ถามลูกค้า
   const memForm = (m, ask) => '<div class="col">' + FORM.render('mem', Object.assign({}, m, { fn: m.fn === NONAME ? '' : m.fn }), { hl: f => ask && (f.req || ['ln', 'nn', 'bd'].includes(f.id) || !FORM.sys('mem', f.id)) }) + '</div><div class="err" role="alert"></div>';
@@ -94,35 +94,57 @@
   const byTel = t => t ? D.M.filter(m => (m.t1 || '').includes(t) || (m.t2 || '').includes(t)) : [];
 
   // ================= หน้า สะสม/ใช้แต้ม =================
+  // ช่องเบอร์: เลขแรกเป็น 0 = เบอร์ · ไม่ใช่ 0 (หรือมี /) = วันเกิด วัน เดือน ปี พ.ศ. หรือ ค.ศ. พิมพ์ติดกันได้ เช่น 53, 5/3, 1402, 14022538
+  const isBd = v => { v = String(v || '').trim(); return /^[1-9]/.test(v) || /^\d+\//.test(v); };
+  function bdHit(bd, v) {
+    if (!/^\d{4}-\d\d-\d\d$/.test(bd || '')) return false; const [y, m, d] = bd.split('-').map(Number), be = y + 543, Y = [be, be % 100, y].map(x => pad(x)), p = String(v).trim().split(/[^\d]+/).filter(Boolean);
+    if (p.length > 1) return +p[0] === d && (p.length > 2 || /[^\d]$/.test(String(v).trim()) ? +p[1] === m : String(m).startsWith(String(+p[1]))) && (p.length < 3 || Y.some(x => x.startsWith(p[2])));
+    return [d, pad(d)].some(a => [m, pad(m)].some(b => Y.some(c => ('' + a + b + c).startsWith(p[0]))));
+  }
   function hits() {
-    const t = dig(U.q.t), n = nz(U.q.n); if (t.length < 3 && !n) return null;
-    return D.M.filter(m => (!(t.length >= 3) || (m.t1 || '').includes(t) || (m.t2 || '').includes(t)) && (!n || nz(m.fn + m.ln + ' ' + m.nn + m.id).includes(n))).sort((a, b) => (b.last || '') > (a.last || '') ? 1 : -1);
+    const B = isBd(U.q.t), t = B ? '' : dig(U.q.t), n = nz(U.q.n), l = nz(U.q.l), bt = B && dig(U.q.t).length > 1; if (t.length < 3 && !bt && !n && !l) return null;   // ชื่อ = ชื่อจริงหรือชื่อเล่น · นามสกุล = นามสกุลเท่านั้น
+    return D.M.filter(m => (!bt || bdHit(m.bd, U.q.t)) && (!(t.length >= 3) || (m.t1 || '').includes(t) || (m.t2 || '').includes(t)) && (!n || (m.fn !== NONAME && nz(m.fn).includes(n)) || nz(m.nn).includes(n)) && (!l || nz(m.ln).includes(l))).sort((a, b) => (b.last || '') > (a.last || '') ? 1 : -1);
   }
   function useHits() {
-    if (U.sel && !wide()) return ''; const h = hits(), t = dig(U.q.t); if (!h) return U.sel ? '' : '<div class="empty">ถามเบอร์ลูกค้า แล้วพิมพ์ในช่องด้านบน</div>';
-    if (h.length) return (t.length >= 9 && h.length > 1 ? '<div class="mu">เบอร์นี้มี ' + h.length + ' คน เลือกคนที่มาวันนี้</div>' : '') + '<div class="list">' + h.slice(0, 30).map(m => memRow(m, 'pick', m.id === U.sel)).join('') + '</div>';
+    if (U.sel && !wide()) return ''; const h = hits(), B = isBd(U.q.t), t = B ? '' : dig(U.q.t); if (!h) return U.sel ? '' : '<div class="empty">ถามเบอร์ลูกค้า แล้วพิมพ์ในช่องด้านบน<br>ค้นด้วยวันเกิดได้ เช่น 14/2 หรือ 1402 (ไม่ต้องใส่ 0 นำหน้า)</div>';
+    if (h.length) return (B ? '<div class="mu">ค้นด้วยวันเกิด พบ ' + num(h.length) + ' คน' + (h.length > 30 ? ' แสดง 30 คนแรก พิมพ์ปีเกิดเพิ่มได้' : '') + '</div>' : t.length >= 9 && h.length > 1 ? '<div class="mu">เบอร์นี้มี ' + h.length + ' คน เลือกคนที่มาวันนี้</div>' : '') + '<div class="list">' + h.slice(0, 30).map(m => memRow(m, 'pick', m.id === U.sel, B ? 'เกิด ' + bdOut(m.bd) : '')).join('') + '</div>';
+    if (B) return '<div class="card empty">ไม่พบลูกค้าที่เกิดวันนี้<br>ลูกค้าเก่าบางคนอาจยังไม่ได้ใส่วันเกิด ลองค้นด้วยเบอร์หรือชื่อ</div>';
     const k = U.lk && U.lk.t === t ? U.lk.L : [];
     return '<div class="card col"><div><b>ยังไม่มีลูกค้านี้</b><div class="mu">' + (k.length ? 'พบเบอร์นี้ในงานจำนำหรือซ่อม กดชื่อเพื่อดึงข้อมูลมาใส่ให้' : 'เพิ่มเป็นสมาชิกใหม่ได้เลย') + '</div></div>' + k.map((x, i) => '<button class="btn s" data-a="uselk" data-k="' + i + '">' + esc(nm(x)) + ' <span class="tag">' + esc(x.src || '') + '</span></button>').join('') + '<button class="btn p" data-a="new">' + ic('plus') + 'เพิ่มสมาชิกใหม่</button></div>';
   }
   function usePanel() {
     const m = M(U.sel); if (!m) return wide() ? '<div class="card empty">ข้อมูลลูกค้าและแต้มจะแสดงตรงนี้</div>' : '';
     if (U.ok) return '<div class="card col" style="text-align:center;align-items:center;padding:24px 14px"><span class="av" style="width:60px;height:60px">' + ic('check', 32) + '</span><h1>' + esc(U.ok.t) + '</h1><div>' + esc(full(m)) + ' มี <b>' + num(m.pts) + '</b> แต้ม</div></div><button class="btn p xl" data-a="next">ลูกค้าคนต่อไป</button><button class="btn" data-a="again">ทำรายการกับคนนี้ต่อ</button>';
-    const card = '<div class="card row" style="gap:12px">' + av(m) + '<div class="f1"><div class="b el">' + esc(full(m)) + '</div><button class="lnk" data-a="prof" data-id="' + m.id + '">ดูประวัติลูกค้า</button></div><div class="pt">' + num(m.pts) + '<small>แต้มปัจจุบัน</small></div></div>';
+    const card = cardView(m, ADM.top().card, true);
     if (U.step === 'confirm') return card + '<div class="card col" id="cf"><h2>ตรวจข้อมูลกับลูกค้า</h2><div class="mu">ช่องสีเหลืองยังว่าง ถามเพิ่มแล้วกรอกได้เลย</div>' + memForm(m, 1) + faceBtn(m) + '<button class="btn p xl" data-a="confirm">ข้อมูลถูกต้อง ไปต่อ</button></div>';
     let h = card + seg('tab', [['earn', 'สะสมแต้ม'], ['redeem', 'ใช้แต้ม']], U.tab);
     if (U.tab === 'earn') {
       const r0 = (rules()[0] || {}).src || '', e = U.e = U.e || { src: r0, amt: '', pts: calc(r0, 0) || '', man: false, bill: '', note: '', x: {} }, tp = ADM.top(), lb = ADM.msgOf(e.src, tp).lb;
-      h += '<div class="card col" id="ef">' + ADM.topView(rules(), tp, e.src, 'src') + FORM.render('earn', e, { cls: { amt: 'big', pts: 'big gr' } }, FORM.fields('earn').map(f => lb && f.id === 'amt' ? Object.assign(f, { label: lb }) : f)) + '<div class="err" role="alert"></div><button class="btn p xl" data-a="earn">' + earnT(m) + '</button></div>';
+      h += '<div class="ctn" id="ef"><div class="card col">' + ADM.topView(rules(), tp, e.src, 'src') + FORM.render('earn', e, { cls: { amt: 'big', pts: 'big gr' } }, FORM.fields('earn').map(f => lb && f.id === 'amt' ? Object.assign(f, { label: lb }) : f)) + '</div><div class="sum col"><div class="err" role="alert"></div><button class="btn p xl" data-a="earn">' + earnT(m) + '</button></div></div>';
     } else {
+      h += seg('rmode', [['rw', 'เลือกของรางวัล'], ['own', 'ระบุจำนวนแต้ม']], U.rm || 'rw'); if (U.rm === 'own') return h + ownView(m);
       const L = D.rewards.filter(w => +w.on).sort((a, b) => a.pts - b.pts), w = L.find(x => x.id === U.rw);
       h += L.length ? '<div class="g2 rws">' + L.map(x => { const no = x.pts > m.pts || x.qty < 1; return '<button class="rw' + (x.id === U.rw ? ' on' : '') + '" data-a="rwpick" data-id="' + x.id + '" aria-pressed="' + (x.id === U.rw) + '"' + (no ? ' disabled' : '') + '><span class="ico">' + (x.img ? '<img src="' + esc(x.img) + '" alt="">' : ic(P[x.ic] ? x.ic : 'gift', 26)) + '</span><b>' + esc(x.name) + '</b><span class="c">' + num(x.pts) + ' แต้ม</span><span class="mu">' + (x.qty < 1 ? 'ของหมด' : x.pts > m.pts ? 'ขาดอีก ' + num(x.pts - m.pts) + ' แต้ม' : 'เหลือ ' + num(x.qty) + ' ชิ้น') + '</span></button>'; }).join('') + '</div>' : '<div class="card empty">ยังไม่มีของรางวัล ให้แอดมินเพิ่มที่หน้า แอดมิน</div>';
       if (w && w.pts <= m.pts && w.qty > 0) h += '<div class="sum col"><div class="row"><b class="f1">' + esc(w.name) + ' 1 ชิ้น</b><span>' + num(m.pts) + ' − ' + num(w.pts) + ' = เหลือ <b>' + num(m.pts - w.pts) + '</b> แต้ม</span></div><div id="rf" class="col">' + (FORM.shown(FORM.fields('redeem')).length ? FORM.render('redeem', { note: U.rn, x: U.rx }) + '<div class="err" role="alert"></div>' : '') + '</div><button class="btn p xl" data-a="redeem">ยืนยันใช้ ' + num(w.pts) + ' แต้ม</button></div>';
     }
     return h;
   }
+  // ใช้แต้มแบบระบุจำนวน (ไม่เลือกของรางวัล) ต้องใช้ Code.gs v0.4.2 ขึ้นไป
+  const ownOk = () => { const v = /^v(\d+)\.(\d+)\.(\d+)/.exec(B.sv || ''); return !v || v[1] * 1e6 + v[2] * 1e3 + +v[3] >= 4002; };
+  const ownBar = m => { const p = Math.floor(toN(U.rp)), bad = p > m.pts; return '<div class="row"><span class="f1">' + (p > 0 ? 'คิดเป็น <b>' + num(p / ADM.PTB) + '</b> บาท' : num(ADM.PTB) + ' แต้ม = 1 บาท') + '</span><span>' + (bad ? '<b style="color:var(--r)">แต้มไม่พอ ขาด ' + num(p - m.pts) + '</b>' : p > 0 ? num(m.pts) + ' − ' + num(p) + ' = เหลือ <b>' + num(m.pts - p) + '</b> แต้ม' : '') + '</span></div><button class="btn p xl" data-a="redeemOwn"' + (p > 0 && !bad ? '' : ' disabled') + '>' + (p > 0 && !bad ? 'ยืนยันใช้ ' + num(p) + ' แต้ม' : 'ใส่จำนวนแต้มก่อน') + '</button>'; };
+  function ownView(m) {
+    if (!ownOk()) return '<div class="card empty">ต้องอัปเดต Code.gs ของแอปสมาชิกเป็น v0.4.2 ก่อน จึงจะใช้ส่วนนี้ได้</div>';
+    return '<div class="card col" id="of">' + fld('ใช้กี่แต้ม', 'op', U.rp || '', { im: 'numeric', c: 'big' }) + '<div class="chips">' + [100, 500, 1000].filter(x => x < m.pts).map(x => '<button class="chip" data-a="ownp" data-k="' + x + '">' + num(x) + '</button>').join('') + (m.pts > 0 ? '<button class="chip" data-a="ownp" data-k="' + m.pts + '">ทั้งหมด ' + num(m.pts) + '</button>' : '') + '</div>' + fld('ใช้แลกอะไร', 'ow', U.rwh || '', { ph: 'เช่น ส่วนลดค่าซ่อม (ไม่ใส่ก็ได้)' })
+      + '</div><div class="card col" id="rf"' + (FORM.shown(FORM.fields('redeem')).length ? '' : ' hidden') + '>' + FORM.render('redeem', { note: U.rn, x: U.rx }) + '<div class="err" role="alert"></div></div><div class="sum col" id="ob">' + ownBar(m) + '</div>';
+  }
   const earnT = m => { const p = toN(U.e && U.e.pts); return p > 0 ? 'เพิ่ม ' + num(p) + ' แต้ม รวมเป็น ' + num(m.pts + p) : 'ใส่ยอดเงินหรือแต้มก่อน'; };
   const faceBtn = m => m.face ? '<div class="row"><span class="tag g f1" style="padding:6px 12px">มีข้อมูลใบหน้าแล้ว</span><button class="btn sm" data-a="faceSave" data-id="' + m.id + '">ถ่ายใหม่</button><button class="btn sm r" data-a="faceDel" data-id="' + m.id + '">ลบใบหน้า</button></div>' : '<button class="btn" style="font-size:14px" data-a="faceSave" data-id="' + m.id + '">' + ic('face') + 'ถ่ายใบหน้าไว้ค้นหา (ไม่บังคับ)</button>';
-  const vUse = () => '<div class="lcol">' + head('สะสม / ใช้แต้ม') + '<div class="col"><div class="row"><input class="tel" type="tel" id="qt" aria-label="เบอร์ลูกค้า" placeholder="เบอร์ลูกค้า" value="' + esc(U.q.t) + '" autocomplete="off"></div><div class="row"><input type="text" id="qn" aria-label="ชื่อหรือชื่อเล่น" placeholder="หรือ ชื่อ / ชื่อเล่น" value="' + esc(U.q.n) + '" autocomplete="off"><button class="ib" data-a="faceFind" aria-label="ค้นด้วยใบหน้า">' + ic('face') + '</button><button class="ib" data-a="next" aria-label="ล้างค้นหา">' + ic('trash') + '</button></div></div><div id="hits" class="col">' + useHits() + '</div></div><div class="rcol" id="panel">' + usePanel() + '</div>';
+  // ช่องค้นหา + การ์ดลูกค้า ตั้งได้ในหน้าแอดมิน · live = หน้าจริง (ไม่ใช่ตัวอย่างในหน้าตั้งค่า)
+  const QID = { t: 'qt', n: 'qn', l: 'ql' };
+  const findBox = (L, face, q, live) => { const R = FORM.rows(L); return '<div class="col">' + R.map((r, i) => { const last = i === R.length - 1, b = (a, l, g) => '<button class="ib"' + (live ? ' data-a="' + a + '"' : '') + ' aria-label="' + l + '">' + ic(g) + '</button>'; return '<div class="fr" style="align-items:center;gap:8px;grid-template-columns:' + r.map(f => 'minmax(0,' + (r.length > 1 ? f.fw || 1 : 1) + 'fr)').join(' ') + (last ? ' auto' + (+face ? ' auto' : '') : '') + '">' + r.map(f => '<input type="' + (f.id === 't' ? 'tel" class="tel' : 'text') + '"' + (live ? ' id="' + QID[f.id] + '"' : '') + ' aria-label="' + esc(f.label) + '" placeholder="' + esc(f.label) + '" value="' + esc(q[f.id] || '') + '" autocomplete="off">').join('') + (last ? (+face ? b('faceFind', 'ค้นด้วยใบหน้า', 'face') : '') + b('next', 'ล้างค้นหา', 'trash') : '') + '</div>'; }).join('') + '</div>'; };
+  const CARDX = () => FORM.fields('mem').filter(f => !['fn', 'ln', 'nn', 'cons'].includes(f.id)).map(f => [f.id, f.label.replace(/ ?\(.*\)/, ''), m => FORM.txt(f, FORM.sys('mem', f.id) ? m[f.id] : (m.x || {})[f.id])]).concat([['id', 'รหัสสมาชิก', m => /^M/.test(m.id) ? m.id : ''], ['src', 'ที่มา', m => m.src], ['last', 'มาล่าสุด', m => m.last ? 'มาล่าสุด ' + dmy(m.last) : '']]);
+  const cardView = (m, c, live) => { const t = CARDX().filter(x => (c.show || []).includes(x[0])).map(x => x[2](m)).filter(Boolean).join(' · '); return '<div class="card row" style="gap:12px">' + av(m) + '<div class="f1"><div class="b el">' + esc(full(m)) + '</div>' + (t ? '<div class="mu">' + esc(t) + '</div>' : '') + (+c.hist ? '<button class="lnk"' + (live ? ' data-a="prof" data-id="' + m.id + '"' : '') + '>ดูประวัติลูกค้า</button>' : '') + '</div><div class="pt">' + num(m.pts) + '<small>' + esc(c.pl || 'แต้ม') + '</small></div></div>'; };
+  const vUse = () => '<div class="lcol">' + head('สะสม / ใช้แต้ม') + findBox(FORM.fields('find'), ADM.top().face, U.q, true) + '<div id="hits" class="col">' + useHits() + '</div></div><div class="rcol" id="panel">' + usePanel() + '</div>';
 
   // ================= หน้า สมาชิก + ประวัติลูกค้า =================
   const qf = (a, L, V) => '<div class="row" style="gap:6px">' + L.map((l, i) => '<input type="text" data-q="' + a + '" data-i="' + i + '" aria-label="' + l + '" placeholder="' + l + '" value="' + esc(V[i]) + '" autocomplete="off">').join('') + '<button class="ib" data-a="clr" data-k="' + a + '" aria-label="ล้างค้นหา">' + ic('trash') + '</button></div>';
@@ -153,7 +175,7 @@
 
   // ================= หน้า ประวัติแต้ม =================
   const KT = { earn: ['สะสม', 'g'], redeem: ['ใช้แต้ม', 'r'], cancel: ['ยกเลิก', ''], adjust: ['ปรับยอด', 'a'] }, tm = s => { const d = new Date(s); return dmy(ymd(d)) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
-  const what = t => t.k === 'earn' ? (t.src || '') + (t.amt ? ' ' + num(t.amt) + ' บาท' : '') : t.k === 'redeem' ? 'แลก' + t.rw : t.k === 'cancel' ? 'คืนรายการเดิม' : t.note;
+  const what = t => t.k === 'earn' ? (t.src || '') + (t.amt ? ' ' + num(t.amt) + ' บาท' : '') : t.k === 'redeem' ? 'แลก' + t.rw + (t.rw === 'แบบระบุแต้ม' && t.note ? ' (' + t.note + ')' : '') : t.k === 'cancel' ? 'คืนรายการเดิม' : t.note;
   function logList() {
     const [d, n, b] = U.lq, N = nz(n), T = dig(n);
     const L = srt(D.tx.filter(t => { const m = N && M(t.mid); return (U.lf === 'all' || t.k === U.lf) && (!d.trim() || tm(t.at).includes(d.trim())) && (!N || nz(t.name).includes(N) || (T.length > 2 && m && ((m.t1 || '').includes(T) || (m.t2 || '').includes(T)))) && (!b.trim() || nz(t.bill).includes(nz(b))); }), U.ls, { at: t => new Date(t.at).getTime(), name: t => t.name, pts: t => t.pts }[U.ls[0]]);
@@ -185,8 +207,8 @@
     const y = scrollY; draw(); scrollTo(0, y);
   }
   const panel = () => { $('#panel').innerHTML = usePanel(); $('#hits').innerHTML = useHits(); };
-  function pick(id, step) { U.sel = id; U.step = step || 'confirm'; U.tab = 'earn'; U.e = null; U.rw = U.rn = ''; U.rx = {}; U.ok = null; const m = M(id); if (m && !dig(U.q.t) && m.t1) { U.q.t = tel(m.t1); const i = $('#qt'); if (i) i.value = U.q.t; } }
-  const clear = () => { U.q = { t: '', n: '' }; U.sel = U.step = U.rw = ''; U.e = U.ok = null; };
+  function pick(id, step) { U.sel = id; U.step = step || 'confirm'; U.tab = 'earn'; U.e = null; U.rw = U.rn = U.rp = U.rwh = ''; U.rm = 'rw'; U.rx = {}; U.ok = null; const m = M(id); if (m && !dig(U.q.t) && m.t1) { U.q.t = tel(m.t1); const i = $('#qt'); if (i) i.value = U.q.t; } }
+  const clear = () => { U.q = { t: '', n: '', l: '' }; U.sel = U.step = U.rw = ''; U.e = U.ok = null; };
 
   // ================= ป๊อปอัพ =================
   let onClose = null, PIN = '', pinAt = 0, last = null;
@@ -207,7 +229,7 @@
       const r = readForm(b, m); if (!r) return; closePop();
       if (m.id) { const c = diff(r, m); if (c) send('memSave', { m: Object.assign({ id: m.id }, c) }); toast('บันทึกแล้ว'); return draw(); }
       const o = send('memSave', { m: r }, { tmp: 'new-' + uid() }); toast('เพิ่มสมาชิกแล้ว');
-      if (U.v === 'use') { pick(o.tmp, 'points'); U.q = { t: tel(r.t1), n: '' }; } else { U.prof = o.tmp; U.ptab = 'info'; U.h[o.tmp] = { n: {}, L: [] }; } draw();
+      if (U.v === 'use') { pick(o.tmp, 'points'); U.q = { t: tel(r.t1), n: '', l: '' }; } else { U.prof = o.tmp; U.ptab = 'info'; U.h[o.tmp] = { n: {}, L: [] }; } draw();
     };
   }
   function dupWarn(b, m) {
@@ -285,7 +307,7 @@
   function faceDel(id) { const b = pop(head('ลบข้อมูลใบหน้า', X) + '<div>ลบใบหน้าของ ' + esc(nm(M(id))) + ' ออกจากระบบ ข้อมูลอื่นและแต้มยังอยู่ครบ</div><div class="err" role="alert"></div><div class="g2"><button class="btn" data-a="close">ไม่ลบ</button><button class="btn r" id="fd">ลบใบหน้า</button></div>'); $('#fd', b).onclick = async e => { e.target.disabled = true; try { await API.call('faceDel', { rid: uid(), id }); up(B.M, id, { face: 0 }); keepB(); view(); closePop(); toast('ลบใบหน้าแล้ว'); faceUi(id); } catch (x) { $('.err', b).textContent = x.message; e.target.disabled = false; } }; }
 
   // ================= แอดมิน (js/admin.js) และฟอร์ม (js/form.js) =================
-  const FORM = JMMForm({ $, $$, P, esc, ic, U, X, head, pop: (h, c) => pop(h, c), closePop: () => closePop(), toast, uid, fld, dig, toN, num, tel, bdOut, bdIn, chips, send, askPin: () => askPin(), draw: () => draw(), D: () => D, icPick: v => ADM.icPick(v), adm: () => ADM });
+  const FORM = JMMForm({ $, $$, P, esc, ic, U, X, head, pop: (h, c) => pop(h, c), closePop: () => closePop(), toast, uid, fld, dig, toN, num, tel, bdOut, bdIn, chips, send, askPin: () => askPin(), draw: () => draw(), D: () => D, icPick: v => ADM.icPick(v), adm: () => ADM, findBox: (...a) => findBox(...a), cardView: (...a) => cardView(...a), cardX: () => CARDX(), seg: (...a) => seg(...a) });
   const ADM = JMMAdmin({ $, $$, P, esc, num, sg, toN, ymd, dmy, ic, fld, head, X, chips, U, uid, pop, closePop, toast, send, askPin, unlocked, draw: () => draw(), soft: () => soft(), D: () => D, vRew: () => vRew(), verLine, vForms: () => FORM.view(), formMenu: mi => mi('adm', 'forms', 'form', 'b', 'ฟอร์มกรอกข้อมูล', 'เพิ่ม ลบ เรียงช่อง ตัวเลือก ไอคอน'), nav: k => A.nav(k), pending: () => Q.length || busy, lock: () => { PIN = ''; }, reload: () => { at0 = 0; return refresh(); } });
 
   // ================= การกด =================
@@ -293,7 +315,7 @@
     nav: k => { U.v = k; if (k === 'mem') U.prof = wide() ? U.prof : ''; if (k === 'adm') U.av = 'menu'; draw(); scrollTo(0, 0); refresh(true); if (k === 'adm') ADM.enter(); }, close: closePop, reload: () => { at0 = 0; U.err = ''; if (!loaded) draw(); refresh().then(() => loaded && toast('ข้อมูลล่าสุดแล้ว')); },
     pick: (k, id) => { pick(id); draw(); scrollTo(0, 0); }, next: () => { clear(); draw(); scrollTo(0, 0); $('#qt').focus(); }, again: () => { U.ok = null; U.e = null; U.rw = ''; panel(); },
     uselk: k => { const x = U.lk.L[+k]; editPop({ fn: x.fn === NONAME ? '' : x.fn, ln: x.ln, t1: x.t1 || U.lk.t, t2: x.t2 }); }, memDel: (k, id) => memDel(id),
-    new: () => editPop({ t1: U.v === 'use' ? dig(U.q.t) : '', fn: U.v === 'use' ? U.q.n.trim() : '' }), edit: (k, id) => editPop(M(id)), usedup: (k, id) => { closePop(); if (U.v === 'use') pick(id); else { U.prof = id; hist(id); } draw(); },
+    new: () => editPop({ t1: U.v === 'use' && !isBd(U.q.t) ? dig(U.q.t) : '', fn: U.v === 'use' ? U.q.n.trim() : '', ln: U.v === 'use' ? (U.q.l || '').trim() : '' }), edit: (k, id) => editPop(M(id)), usedup: (k, id) => { closePop(); if (U.v === 'use') pick(id); else { U.prof = id; hist(id); } draw(); },
     confirm: () => { const m = M(U.sel), r = readForm($('#cf'), m); if (!r) return; const c = diff(r, m); if (c) { send('memSave', { m: Object.assign({ id: m.id }, c) }); toast('บันทึกข้อมูลที่แก้แล้ว'); } U.step = 'points'; panel(); scrollTo(0, 0); },
     tab: k => { U.tab = k; panel(); }, src: k => { U.e.src = k; if (!U.e.man) U.e.pts = calc(k, toN(U.e.amt)) || ''; panel(); }, rwpick: (k, id) => { U.rw = U.rw === id ? '' : id; panel(); },
     earn: () => {
@@ -301,6 +323,8 @@
       const f = FORM.read('earn', $('#ef'), null); if (!f) return; const bill = (f.bill || '').trim(); if (bill && D.tx.some(t => t.k === 'earn' && !t.void && nz(t.bill) === nz(bill))) { er.textContent = 'เลขบิลนี้ให้แต้มไปแล้ว'; return $('#ef [data-k=bill]').focus(); }
       const o = send('earn', { id: m.id, src: e.src, amt: toN(e.amt), pts: p, bill, note: f.note || '', x: f.x, xt: f.xt }); U.ok = { t: 'เพิ่ม ' + num(p) + ' แต้มแล้ว', rid: o.d.rid, id: m.id }; U.e = null; delete U.h[m.id]; panel(); scrollTo(0, 0);
     },
+    rmode: k => { U.rm = k; panel(); }, ownp: k => { U.rp = k; panel(); },
+    redeemOwn: () => { const m = M(U.sel), p = Math.floor(toN(U.rp)); if (p < 1 || p > m.pts) return panel(); const f = FORM.read('redeem', $('#rf'), null); if (!f) return; const note = [(U.rwh || '').trim(), f.note].filter(Boolean).join(' · '); U.rx = {}; U.rn = U.rp = U.rwh = ''; const o = send('redeem', { id: m.id, pts: p, note, x: f.x, xt: f.xt }, { cost: p }); U.ok = { t: 'ใช้ ' + num(p) + ' แต้มแล้ว', rid: o.d.rid, id: m.id }; delete U.h[m.id]; panel(); scrollTo(0, 0); },
     redeem: () => { const m = M(U.sel), w = D.rewards.find(x => x.id === U.rw); if (!w || w.pts > m.pts || w.qty < 1) return panel(); const f = FORM.read('redeem', $('#rf'), null); if (!f) return; U.rx = {}; U.rn = ''; const o = send('redeem', { id: m.id, rw: w.id, qty: 1, note: f.note || '', x: f.x, xt: f.xt }, { cost: w.pts }); U.ok = { t: 'แลก' + w.name + 'แล้ว', rid: o.d.rid, id: m.id }; U.rw = ''; delete U.h[m.id]; panel(); scrollTo(0, 0); },
     prof: (k, id) => { U.v = 'mem'; U.prof = id; U.ptab = 'info'; U.pf = 'all'; if (!U.h[id] || U.h[id].err) delete U.h[id]; draw(); if (!wide()) scrollTo(0, 0); hist(id); }, back: () => { U.prof = ''; draw(); }, ptab: k => { U.ptab = k; draw(); }, pf: k => { U.pf = k; draw(); }, rehist: (k, id) => { delete U.h[id]; draw(); hist(id); },
     go: (k, id) => { clear(); U.v = 'use'; pick(id, 'points'); U.tab = k; draw(); scrollTo(0, 0); },
@@ -315,13 +339,14 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('.pop')) closePop(); if (e.key === 'Enter' && e.target.matches('#ef input')) A.earn(); });
   document.addEventListener('input', e => {
     const t = e.target; if (ADM.input(t)) return;
-    if (t.id === 'qt' || t.id === 'qn') {
-      U.q[t.id === 'qt' ? 't' : 'n'] = t.value; U.sel = U.step = ''; U.ok = null; const d = dig(U.q.t), x = d.length === 10 ? byTel(d) : [];
-      if (t.id === 'qt' && d.length === 10 && !x.length) API.call('lookup', { t: d }).then(L => { const own = L.filter(q => q.id); if (own.length) { own.forEach(q => up(B.M, q.id, q)); keepB(); view(); if (U.v === 'use' && !U.sel && dig(U.q.t) === d) { if (own.length === 1) pick(own[0].id); panel(); } return; } U.lk = { t: d, L }; if (U.v === 'use' && !U.sel && $('#hits')) $('#hits').innerHTML = useHits(); }, () => 0);   // ลูกค้าจำนำ/ซ่อมรายใหม่ที่ยังไม่ได้ดึงมา
+    if (t.id === 'qt' || t.id === 'qn' || t.id === 'ql') {
+      U.q[t.id.slice(1)] = t.value; U.sel = U.step = ''; U.ok = null; const d = dig(U.q.t), x = d.length === 10 && !isBd(U.q.t) ? byTel(d) : [];
+      if (t.id === 'qt' && !isBd(t.value) && d.length === 10 && !x.length) API.call('lookup', { t: d }).then(L => { const own = L.filter(q => q.id); if (own.length) { own.forEach(q => up(B.M, q.id, q)); keepB(); view(); if (U.v === 'use' && !U.sel && dig(U.q.t) === d) { if (own.length === 1) pick(own[0].id); panel(); } return; } U.lk = { t: d, L }; if (U.v === 'use' && !U.sel && $('#hits')) $('#hits').innerHTML = useHits(); }, () => 0);   // ลูกค้าจำนำ/ซ่อมรายใหม่ที่ยังไม่ได้ดึงมา
       if (t.id === 'qt' && x.length === 1) { pick(x[0].id); t.blur(); }   // เบอร์ครบและตรงคนเดียว เปิดข้อมูลให้ยืนยันทันที
       return panel();
     }
     if (t.dataset.q) { U[t.dataset.q][+t.dataset.i] = t.value; const p = { mq: ['#ml', memList], lq: ['#ll', logList], rq: ['#rl', rwList] }[t.dataset.q]; $(p[0]).innerHTML = p[1](); return; }
+    if (t.closest('#of')) { if (t.dataset.k === 'op') { U.rp = t.value; $('#ob').innerHTML = ownBar(M(U.sel)); } else U.rwh = t.value; return; }
     if (t.closest('#rf')) { U.rx = FORM.raw('redeem', $('#rf')); if (t.dataset.k === 'note') U.rn = t.value; }
     if (t.closest('#ef')) { const k = t.dataset.k, s = U.e; if (k && FORM.sys('earn', k)) s[k] = t.value; s.x = FORM.raw('earn', $('#ef')); if (k === 'pts') s.man = !!t.value; if (k === 'amt' && !s.man) { s.pts = calc(s.src, toN(t.value)) || ''; $('#ef [data-k=pts]').value = s.pts; } $('#ef .err').textContent = ''; $('#ef [data-a=earn]').textContent = earnT(M(U.sel)); }
     if (t.closest('#cf')) { const m = M(U.sel), b = $('#cf'); dupWarn(b, m); const l = t.closest('.fld'); if (l && (t.value || t.dataset.fo)) l.classList.remove('hl'); const r = readForm(b, m, true); $('[data-a=confirm]', b).textContent = r && !diff(r, m) ? 'ข้อมูลถูกต้อง ไปต่อ' : 'บันทึกที่แก้ แล้วไปต่อ'; }
