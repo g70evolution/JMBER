@@ -63,20 +63,33 @@ window.JMMForm = function (C) {
   document.addEventListener('input', e => { if (e.target.matches('.foth')) { const w = e.target.closest('[data-pick=sel]'); if (w && e.target.value.trim()) $$('.on', w).forEach(y => { y.classList.remove('on'); y.setAttribute('aria-pressed', 'false'); }); } }, true);
 
   // ================= หน้าตั้งค่าฟอร์ม =================
-  const E = () => U.fe = U.fe || { k: 'mem', L: {}, ch: {} }, cur = () => { const e = E(); return e.L[e.k] = e.L[e.k] || fields(e.k); }, isCh = () => Object.keys(E().ch).length > 0;
-  const mark = () => { E().ch[E().k] = 1; C.draw(); }, SAMPLE = { mem: { t1: '0800000001', fn: 'สมชาย', ln: 'ใจดี', nn: 'ชาย', bd: '1995-02-14' }, earn: { amt: '1,250', pts: '12' }, redeem: {}, rw: { name: 'ฟิล์มกระจก', pts: 50, qty: 24, cost: 25 } };
+  const E = () => U.fe = U.fe || { k: 'mem', L: {}, ch: {} }, cur = () => { const e = E(); return e.L[e.k] = e.L[e.k] || fields(e.k); }, isCh = () => Object.keys(E().ch).length > 0 || !!tp().r || !!tp().c;
+  const tp = () => { const e = E(), A = C.adm(); return e.tp = e.tp || { L: copy(A.R()), t: A.top(), r: 0, c: 0, s: '' }; };   // ร่างส่วนบนของหน้าสะสมแต้ม · r = งานเปลี่ยน · c = ข้อความเปลี่ยน
+  const mark = () => { E().ch[E().k] = 1; C.draw(); }, SAMPLE = { mem: { t1: '0800000001', fn: 'สมชาย', ln: 'ใจดี', nn: 'ชาย', bd: '1995-02-14' }, earn: { amt: '1,250', pts: '62' }, redeem: {}, rw: { name: 'ฟิล์มกระจก', pts: 50, qty: 24, cost: 25 } };
   function line(k, f, i, multi, first) {
     const t = (a, l, g) => '<button class="sb" data-a="' + a + '" data-k="' + i + '" aria-label="' + l + ' ' + esc(f.label) + '">' + g + '</button>';
     return '<div class="fl" draggable="true" data-i="' + i + '"><span class="grip" aria-hidden="true">⋮⋮</span><span class="ico">' + ic(P[f.ic] ? f.ic : 'form', 18) + '</span><button class="fnm" data-a="ffed" data-k="' + i + '"><b>' + esc(f.label) + (f.req ? ' <em>*</em>' : '') + '</b> <span class="mu">' + TY[f.ty] + (f.opts && /sel|multi/.test(f.ty) ? ' · ' + f.opts.length + ' ตัวเลือก' : '') + '</span></button><span class="tools">'
       + (first ? '' : '<button class="sb inl' + (f.inl ? ' on' : '') + '" aria-pressed="' + !!f.inl + '" data-a="ffin" data-k="' + i + '">' + ic('up', 14) + 'บรรทัดเดียวกัน</button>')
       + (multi ? '<span class="fwc">' + t('ffm', 'ลดส่วน', '−') + '<b>' + (f.fw || 1) + '</b>' + t('ffp', 'เพิ่มส่วน', '+') + '<span class="mu">ส่วน</span></span>' : '') + t('ffup', 'เลื่อนขึ้น', ic('up', 16)) + t('ffdn', 'เลื่อนลง', ic('down', 16)) + '</span></div>';
   }
+  function topCard() {
+    const T = tp(), A = C.adm(), sb = (a, i, l, g, x) => '<button class="sb' + (x || '') + '" data-a="' + a + '" data-k="' + i + '" aria-label="' + l + ' ' + esc(T.L[i].src) + '">' + g + '</button>';
+    return '<div class="card col"><div class="row wrap"><h2>ส่วนบน: ปุ่มเลือกงาน</h2><span class="mu">ลากหรือกดลูกศรเพื่อเรียง กดชื่องานเพื่อแก้เกณฑ์ ไอคอน และข้อความเตือน</span></div><div class="fr" style="grid-template-columns:1fr auto">' + fld('หัวข้อเหนือปุ่ม', 'tpt', T.t.title, { ph: 'ไม่แสดงหัวข้อ' }) + '<label class="ck"><input type="checkbox" data-k="tpr"' + (+T.t.rule ? ' checked' : '') + '>แสดงเกณฑ์ใต้ปุ่ม</label></div><div class="flr" id="tl">'
+      + T.L.map((r, i) => '<div class="fl' + (+r.on ? '' : ' offj') + '" draggable="true" data-j="' + i + '"><span class="grip" aria-hidden="true">⋮⋮</span><span class="ico">' + ic(A.rule.ic(r), 18) + '</span><button class="fnm" data-a="tped" data-k="' + i + '"><b>' + esc(r.src) + '</b> <span class="mu">' + A.rule.text(r).join(' · ') + '</span></button><span class="tools">' + (A.msgOf(r.src, T.t).w ? '<span class="tag a">มีข้อความเตือน</span>' : '') + sb('tpon', i, +r.on ? 'ซ่อน' : 'แสดง', +r.on ? 'แสดง' : 'ซ่อนอยู่', ' inl' + (+r.on ? ' on' : '')) + sb('tpup', i, 'เลื่อนขึ้น', ic('up', 16)) + sb('tpdn', i, 'เลื่อนลง', ic('down', 16)) + '</span></div>').join('')
+      + '</div><button class="btn s sm" data-a="tpadd">' + ic('plus', 18) + 'เพิ่มงาน</button></div>';
+  }
+  const tmove = (i, j) => { const T = tp(); if (i === j || j < 0 || j >= T.L.length) return; const [r] = T.L.splice(i, 1); T.L.splice(j, 0, r); T.r = 1; C.draw(); };
+  const tedit = i => { const T = tp(); C.adm().ruleEdit(i, { L: T.L, t: copy(T.t), done: (L, t) => { T.L = L; T.r = 1; if (t) { T.t = t; T.c = 1; } closePop(); C.draw(); } }); };
+  const tsel = () => { const T = tp(), on = T.L.filter(r => +r.on); return (on.find(r => r.src === T.s) || on[0] || {}).src || ''; };
+  const topPv = () => C.adm().topView(tp().L, tp().t, tsel(), 'tps');
+  const pvL = (k, L) => { const lb = k === 'earn' && C.adm().msgOf(tsel(), tp().t).lb; return lb ? L.map(f => f.id === 'amt' ? Object.assign({}, f, { label: lb }) : f) : L; };
+  document.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.k; if (k !== 'tpt' && k !== 'tpr') return; const T = tp(), was = isCh(); if (k === 'tpt') T.t.title = e.target.value.trim(); else T.t.rule = e.target.checked ? 1 : 0; T.c = 1; if (was) $('#tpv').innerHTML = topPv(); else { const p = e.target.selectionStart; C.draw(); const n = $('[data-k=' + k + ']'); n.focus(); if (k === 'tpt') n.setSelectionRange(p, p); } });
   function view() {
     const e = E(), k = e.k, L = cur(), R = rows(L), hid = L.filter(f => f.hide), title = { mem: 'เพิ่มสมาชิก', earn: 'สะสมแต้ม', redeem: 'ใช้แต้ม', rw: 'เพิ่มของรางวัล' }[k];
     return '<div class="row wrap"><button class="ib" data-a="adm" data-k="menu" aria-label="กลับ">' + ic('back') + '</button><h1 class="ht">ฟอร์มกรอกข้อมูล</h1><div class="f1">' + chips('ffk', NAMES, k) + '</div>' + (isCh() ? '<span class="tag a">ยังไม่ได้บันทึก</span><button class="btn sm" data-a="ffx">ทิ้งที่แก้</button>' : '') + '<button class="btn sm" data-a="ffdef">ใช้ค่าเริ่มต้น</button><button class="btn p sm" data-a="ffsave"' + (isCh() ? '' : ' disabled') + '>บันทึก</button></div>'
-      + '<div class="fe"><div class="card col"><div class="row wrap"><h2>ช่องในฟอร์ม</h2><span class="mu">ลากหรือกดลูกศรเพื่อเรียง กดชื่อช่องเพื่อแก้</span></div><div id="fl" class="col">' + (R.map((r, n) => '<div class="flr' + (r.length > 1 ? ' m' : '') + '"><span class="mu">บรรทัด ' + (n + 1) + (r.length > 1 ? ' · ' + r.length + ' ช่อง' : '') + '</span>' + r.map((f, j) => line(k, f, L.indexOf(f), r.length > 1, !n && !j)).join('') + '</div>').join('') || '<div class="mu">ฟอร์มนี้ยังไม่มีช่องให้กรอก</div>') + '</div>'
-      + (hid.length ? '<div class="mu">ช่องที่ซ่อนไว้</div><div class="chips">' + hid.map(f => '<button class="chip" data-a="ffshow" data-k="' + L.indexOf(f) + '">' + ic('plus', 16) + esc(f.label) + '</button>').join('') + '</div>' : '') + '<button class="btn s sm" data-a="ffadd">' + ic('plus', 18) + 'เพิ่มช่องกรอก</button></div>'
-      + '<div class="pvw col"><div class="row"><h2>ตัวอย่างบนมือถือ</h2><span class="mu">ลองกดได้ ไม่บันทึก</span></div><div class="phone col"><h1>' + title + '</h1>' + (render(k, SAMPLE[k], {}, L) || '<div class="mu">ไม่มีช่องให้กรอก</div>') + '</div></div></div>';
+      + '<div class="fe"><div class="col">' + (k === 'earn' ? topCard() : '') + '<div class="card col"><div class="row wrap"><h2>ช่องในฟอร์ม</h2><span class="mu">ลากหรือกดลูกศรเพื่อเรียง กดชื่อช่องเพื่อแก้</span></div><div id="fl" class="col">' + (R.map((r, n) => '<div class="flr' + (r.length > 1 ? ' m' : '') + '"><span class="mu">บรรทัด ' + (n + 1) + (r.length > 1 ? ' · ' + r.length + ' ช่อง' : '') + '</span>' + r.map((f, j) => line(k, f, L.indexOf(f), r.length > 1, !n && !j)).join('') + '</div>').join('') || '<div class="mu">ฟอร์มนี้ยังไม่มีช่องให้กรอก</div>') + '</div>'
+      + (hid.length ? '<div class="mu">ช่องที่ซ่อนไว้</div><div class="chips">' + hid.map(f => '<button class="chip" data-a="ffshow" data-k="' + L.indexOf(f) + '">' + ic('plus', 16) + esc(f.label) + '</button>').join('') + '</div>' : '') + '<button class="btn s sm" data-a="ffadd">' + ic('plus', 18) + 'เพิ่มช่องกรอก</button></div></div>'
+      + '<div class="pvw col"><div class="row"><h2>ตัวอย่างบนมือถือ</h2><span class="mu">ลองกดได้ ไม่บันทึก</span></div><div class="phone col"><h1>' + title + '</h1>' + (k === 'earn' ? '<div class="col" id="tpv">' + topPv() + '</div>' : '') + (render(k, SAMPLE[k], {}, pvL(k, L)) || '<div class="mu">ไม่มีช่องให้กรอก</div>') + '</div></div></div>';
   }
   const swap = (i, d) => { const L = cur(), V = shown(L), j = V.indexOf(L[i]) + d; if (j < 0 || j >= V.length) return; move(i, L.indexOf(V[j])); };
   const move = (i, j) => { const L = cur(); if (i === j) return; const [f] = L.splice(i, 1); L.splice(j, 0, f); mark(); };
@@ -102,10 +115,10 @@ window.JMMForm = function (C) {
     };
     paint(); if (!old) $('[data-k=label]', b).focus();
   }
-  let from = -1;
-  document.addEventListener('dragstart', e => { const r = e.target.closest && e.target.closest('.fl'); if (r) { from = +r.dataset.i; r.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', ''); } });
-  document.addEventListener('dragover', e => { if (from >= 0 && e.target.closest('.fl')) e.preventDefault(); });
-  document.addEventListener('drop', e => { const r = from >= 0 && e.target.closest('.fl'); if (r) { e.preventDefault(); const i = from; from = -1; move(i, +r.dataset.i); } });
+  let from = -1, fj = false;
+  document.addEventListener('dragstart', e => { const r = e.target.closest && e.target.closest('.fl'); if (r) { fj = r.dataset.j != null; from = +(fj ? r.dataset.j : r.dataset.i); r.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', ''); } });
+  document.addEventListener('dragover', e => { const r = from >= 0 && e.target.closest('.fl'); if (r && (r.dataset.j != null) === fj) e.preventDefault(); });
+  document.addEventListener('drop', e => { const r = from >= 0 && e.target.closest('.fl'); if (r && (r.dataset.j != null) === fj) { e.preventDefault(); const i = from; from = -1; if (fj) tmove(i, +r.dataset.j); else move(i, +r.dataset.i); } });
   document.addEventListener('dragend', () => { from = -1; $$('.drag').forEach(x => x.classList.remove('drag')); });
   const F = i => cur()[+i];
   return {
@@ -113,8 +126,10 @@ window.JMMForm = function (C) {
     A: {
       ffk: k => { E().k = k; C.draw(); }, ffed: k => edit(k), ffadd: () => edit(null), ffup: k => swap(+k, -1), ffdn: k => swap(+k, 1), ffin: k => { const f = F(k); if (f.inl) { delete f.inl; delete f.fw; } else f.inl = 1; mark(); },
       ffm: k => { const f = F(k); f.fw = Math.max(1, (f.fw || 1) - 1); mark(); }, ffp: k => { const f = F(k); f.fw = Math.min(6, (f.fw || 1) + 1); mark(); }, ffshow: k => { delete F(k).hide; mark(); },
-      ffx: () => { const k = E().k; U.fe = null; E().k = k; C.draw(); }, ffdef: () => { const e = E(), b = pop(head('ใช้ค่าเริ่มต้น', X) + '<div>ฟอร์ม' + NAMES.find(n => n[0] === e.k)[1] + 'จะกลับไปเป็นแบบที่มากับแอป ช่องที่เพิ่มเองจะหายไปจากฟอร์ม ข้อมูลที่เคยกรอกยังอยู่ในชีท</div><div class="g2"><button class="btn" data-a="close">ยกเลิก</button><button class="btn p" id="fdf">ใช้ค่าเริ่มต้น</button></div>'); $('#fdf', b).onclick = () => { e.L[e.k] = DEF[e.k](); closePop(); mark(); }; },
-      ffsave: async () => { const pin = await C.askPin(); if (!pin) return; const e = E(), fm = Object.assign({}, (C.D().cfg || {}).forms); Object.keys(e.ch).forEach(k => fm[k] = e.L[k]); const k = e.k; U.fe = null; E().k = k; C.send('cfgSave', { cfg: { forms: fm }, pin }, { ram: 1 }); toast('บันทึกฟอร์มแล้ว'); C.draw(); }
+      tped: k => tedit(+k), tpadd: () => tedit(null), tpup: k => tmove(+k, +k - 1), tpdn: k => tmove(+k, +k + 1), tps: k => { tp().s = k; C.draw(); },
+      tpon: k => { const T = tp(), r = T.L[+k]; if (+r.on && T.L.filter(x => +x.on).length < 2) return toast('ต้องแสดงอย่างน้อย 1 งาน'); r.on = +r.on ? 0 : 1; T.r = 1; C.draw(); },
+      ffx: () => { const k = E().k; U.fe = null; E().k = k; C.draw(); }, ffdef: () => { const e = E(), b = pop(head('ใช้ค่าเริ่มต้น', X) + '<div>ฟอร์ม' + NAMES.find(n => n[0] === e.k)[1] + 'จะกลับไปเป็นแบบที่มากับแอป ช่องที่เพิ่มเองจะหายไปจากฟอร์ม ข้อมูลที่เคยกรอกยังอยู่ในชีท' + (e.k === 'earn' ? '<br>หัวข้อและข้อความเตือนส่วนบนกลับเป็นค่าเริ่มต้นด้วย แต่รายชื่องานและเกณฑ์ไม่เปลี่ยน' : '') + '</div><div class="g2"><button class="btn" data-a="close">ยกเลิก</button><button class="btn p" id="fdf">ใช้ค่าเริ่มต้น</button></div>'); $('#fdf', b).onclick = () => { e.L[e.k] = DEF[e.k](); if (e.k === 'earn') { tp().t = C.adm().TOP(); tp().c = 1; } closePop(); mark(); }; },
+      ffsave: async () => { const pin = await C.askPin(); if (!pin) return; const e = E(), fm = Object.assign({}, (C.D().cfg || {}).forms); Object.keys(e.ch).forEach(k => fm[k] = e.L[k]); const k = e.k, T = tp(), c = {}; if (Object.keys(e.ch).length) c.forms = fm; if (T.c) c.earnTop = T.t; if (T.r) { T.L.forEach((r, i) => r.ord = i + 1); C.send('rules', { rules: T.L, pin }, { ram: 1 }); } if (Object.keys(c).length) C.send('cfgSave', { cfg: c, pin }, { ram: 1 }); U.fe = null; E().k = k; toast('บันทึกฟอร์มแล้ว'); C.draw(); }
     }
   };
 };
