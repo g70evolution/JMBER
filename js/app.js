@@ -1,5 +1,5 @@
 (function () {
-  const VER = '0.2.5', $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)], ls = localStorage;
+  const VER = '0.2.6', $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)], ls = localStorage;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const num = n => Number(n || 0).toLocaleString('en-US'), sg = n => (n > 0 ? '+' : n < 0 ? '−' : '') + num(Math.abs(n)), dig = s => String(s || '').replace(/\D/g, ''), toN = s => +String(s || '').replace(/[^\d.]/g, '') || 0;
   const nz = s => String(s || '').toLowerCase().replace(/[\u0E48-\u0E4C\s-]/g, '');   // ตัดวรรณยุกต์และช่องว่างตอนค้นหา
@@ -160,7 +160,7 @@
     let L = D.M.filter(m => (!N || nz(m.fn + ' ' + m.id).includes(N)) && (!K || nz(m.nn).includes(K)) && (!T || (m.t1 || '').includes(T) || (m.t2 || '').includes(T)) && (!Ln || nz(m.ln).includes(Ln)));
     if (U.ms[0] === 'bd') L = L.filter(m => m.bd);
     srt(L, U.ms, { pts: m => m.pts, name: nm, last: lastOf, bd: m => { const d = m.bd.slice(5); return (d < today ? '2' : '1') + d; } }[U.ms[0]]);   // วันเกิด: ใกล้ถึงก่อน
-    return '<div class="mu">' + num(L.length) + ' คน' + (U.ms[0] === 'bd' ? ' ที่มีวันเกิด เรียงจากใกล้ถึงที่สุด' : '') + '</div>' + (L.length ? '<div class="list">' + L.slice(0, U.mn).map(m => memRow(m, 'prof', m.id === U.prof)).join('') + '</div>' + (L.length > U.mn ? '<button class="btn" data-a="more" data-k="mn">แสดงเพิ่ม</button>' : '') : '<div class="card empty">' + (D.M.length ? 'ไม่พบสมาชิกที่ค้นหา' : 'ยังไม่มีสมาชิก ให้แอดมินกดดึงลูกค้าเก่าที่หน้า แอดมิน') + '</div>');
+    return '<div class="mu">' + num(L.length) + ' คน' + (U.ms[0] === 'bd' ? ' ที่มีวันเกิด เรียงจากใกล้ถึงที่สุด' : '') + '</div>' + (L.length ? '<div class="list">' + L.slice(0, U.mn).map(m => memRow(m, 'prof', m.id === U.prof)).join('') + '</div>' + (L.length > U.mn ? '<button class="btn" data-a="more" data-k="mn">แสดงเพิ่ม</button>' : '') : '<div class="card empty">' + (D.M.length ? 'ไม่พบสมาชิกที่ค้นหา' : 'ยังไม่มีสมาชิก ให้แอดมินกดดึงลูกค้าเก่าที่ปุ่ม ตั้งค่า ด้านบน') + '</div>');
   }
   const inf = (l, v, t) => '<div class="inf"><span class="mu">' + l + '</span><span class="f1">' + (esc(v) || '-') + '</span>' + (t ? '<a class="ib t" href="tel:' + esc(t) + '" aria-label="โทร ' + l + '" style="color:var(--g)">' + ic('phone') + '</a>' : '') + '</div>';
   function vProf(m) {
@@ -199,9 +199,10 @@
   const verLine = () => '<button class="ver" data-a="reload">เวอร์ชัน ' + VER + (B.sv ? ' · ชีท ' + esc(B.sv) : '') + ' · แตะเพื่อดึงข้อมูลใหม่</button>';
 
   // ================= วาดหน้า =================
-  const NAV = [['use', 'star', 'สะสม/ใช้แต้ม'], ['mem', 'users', 'สมาชิก'], ['log', 'list', 'ประวัติแต้ม'], ['adm', 'gear', 'แอดมิน']];
+  const NAV = [['use', 'star', 'สะสม/ใช้แต้ม'], ['mem', 'users', 'สมาชิก'], ['log', 'list', 'ประวัติแต้ม']];
   function draw() {
-    $('#nav').innerHTML = '<b>ระบบสมาชิก</b>' + NAV.map(n => '<button class="' + (n[0] === U.v ? 'on' : '') + '" data-a="nav" data-k="' + n[0] + '"' + (n[0] === U.v ? ' aria-current="page"' : '') + '>' + ic(n[1], 23) + n[2] + '</button>').join('');
+    $('#tv').textContent = 'v' + VER; const tg = $('#tg'); tg.innerHTML = ic('gear', 22) + 'ตั้งค่า'; tg.className = 'tg' + (U.v === 'adm' ? ' on' : ''); U.v === 'adm' ? tg.setAttribute('aria-current', 'page') : tg.removeAttribute('aria-current');
+    $('#nav').innerHTML = NAV.map(n => '<button class="' + (n[0] === U.v ? 'on' : '') + '" data-a="nav" data-k="' + n[0] + '"' + (n[0] === U.v ? ' aria-current="page"' : '') + '>' + ic(n[1], 23) + n[2] + '</button>').join('');
     const mn = $('#main'); mn.className = U.v === 'use' || U.v === 'mem' ? 'two' : U.v === 'adm' && /dash|forms/.test(U.av) ? 'full' : '';
     mn.innerHTML = !loaded ? '<div class="card empty">' + (U.err ? esc(U.err) + '<br><button class="lnk" data-a="reload">ลองใหม่</button>' : 'กำลังดึงข้อมูลสมาชิก…') + '</div>' : { use: vUse, mem: vMem, log: vLog, adm: ADM.view }[U.v]();
   }
