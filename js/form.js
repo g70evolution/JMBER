@@ -12,11 +12,12 @@ window.JMMForm = function (C) {
     rw: () => [s('name', 'ชื่อของรางวัล', 'text', 'gift', { req: 1 }), s('pts', 'ใช้กี่แต้ม', 'num', 'star', { req: 1 }), s('qty', 'จำนวนที่มี (ชิ้น)', 'num', 'bag', { req: 1, inl: 1 }), s('cost', 'ทุนต่อชิ้น (บาท)', 'num', 'money'), s('note', 'หมายเหตุ', 'text', 'edit')]
   };
   const NAMES = [['mem', 'สมาชิก'], ['find', 'ค้นหาลูกค้า'], ['earn', 'สะสมแต้ม'], ['redeem', 'ใช้แต้ม'], ['rw', 'ของรางวัล']], LOCK = { mem: ['t1', 'fn'], find: ['t'], earn: ['amt', 'pts'], redeem: [], rw: ['name', 'pts', 'qty', 'cost'] }, ALW = { mem: ['t1', 'fn'], find: [], earn: [], redeem: [], rw: ['name', 'pts', 'qty'] };
-  const PH = { mem: { bd: 'เช่น 14/2/2538', oth: 'เช่น TikTok', addr: 'เช่น ตำบล' }, find: {}, earn: { bill: 'กันให้แต้มซ้ำ', note: 'เช่น เพื่อนมารับแทน' }, redeem: {}, rw: {} };
+  const PH = { mem: { fn: 'ไม่ใส่ก็ได้', bd: 'เช่น 14/2/2538', oth: 'เช่น TikTok', addr: 'เช่น ตำบล' }, find: {}, earn: { bill: 'กันให้แต้มซ้ำ', note: 'เช่น เพื่อนมารับแทน' }, redeem: {}, rw: {} };
   const sys = (k, id) => id !== 'xfrom' && DEF[k]().some(f => f.id === id), copy = o => JSON.parse(JSON.stringify(o));
   function fix(k, L) {   // ค่าที่บันทึกไว้ + ช่องหลักที่ขาด (เผื่อรุ่นใหม่เพิ่มช่อง)
     const d = DEF[k](), o = (Array.isArray(L) ? copy(L) : d).filter(f => f && f.id && TY[f.ty]); d.forEach(f => { if (sys(k, f.id) && !o.some(x => x.id === f.id)) o.push(f); });
-    o.forEach(f => { if (sys(k, f.id)) f.ty = d.find(x => x.id === f.id).ty; if (LOCK[k].includes(f.id)) delete f.hide; if (ALW[k].includes(f.id)) f.req = 1; }); return o;
+    o.forEach(f => { if (sys(k, f.id)) f.ty = d.find(x => x.id === f.id).ty; if (LOCK[k].includes(f.id)) delete f.hide; if (ALW[k].includes(f.id)) f.req = 1; if (k === 'mem' && f.id === 'fn') f.req = 0; });   // ชื่อจริงไม่บังคับ: มีชื่อเล่นแทนได้ (readForm ตรวจว่าต้องมีอย่างใดอย่างหนึ่ง)
+    return o;
   }
   const fields = k => fix(k, ((C.D().cfg || {}).forms || {})[k]), shown = L => L.filter(f => !f.hide);
   const rows = L => { const R = []; shown(L).forEach(f => { if (f.inl && R.length) R[R.length - 1].push(f); else R.push([f]); }); return R; };

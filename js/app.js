@@ -90,8 +90,9 @@
   // ฟอร์มสมาชิก: ช่องตามที่แอดมินตั้ง (js/form.js) · ask = เน้นช่องที่ยังว่างให้ถามลูกค้า
   const memForm = m => '<div class="col">' + FORM.render('mem', Object.assign({}, m, { fn: m.fn === NONAME ? '' : m.fn })) + '</div><div class="err" role="alert"></div>';
   function readForm(box, old, quiet) {   // คืนข้อมูลที่กรอก หรือ null ถ้ายังไม่ถูก
-    const r = FORM.read('mem', box, old, { quiet, skip: (f, v) => f.id === 'fn' ? !v && (old.fn === NONAME || !!($('input[data-k=nn]', box) || {}).value) : !!old.id && (f.id === 't1' || f.id === 't2') && dig(v) === (old[f.id] || '') });
-    if (!r) return null; if (!r.fn && old.fn === NONAME) r.fn = NONAME; if ('cons' in r) r.cons = r.cons ? old.cons || ymd(new Date()) : ''; return r;
+    const r = FORM.read('mem', box, old, { quiet, skip: (f, v) => !!old.id && (f.id === 't1' || f.id === 't2') && dig(v) === (old[f.id] || '') });
+    if (!r) return null; if (!r.fn && !r.nn && old.fn === NONAME) r.fn = NONAME;
+    if (!r.fn && !(r.nn === undefined ? old.nn : r.nn)) { if (!quiet) { $('.err', box).textContent = 'ใส่ชื่อเล่นหรือชื่อจริงก่อนนะคะ'; ($('input[data-k=nn]', box) || $('input[data-k=fn]', box)).focus(); } return null; } if ('cons' in r) r.cons = r.cons ? old.cons || ymd(new Date()) : ''; return r;
   }
   const flat = x => JSON.stringify(Object.keys(x || {}).sort().map(k => [k, x[k]]));
   function diff(r, m) {   // ส่งเฉพาะช่องที่แก้ ไม่ทับค่าที่ชีทเพิ่งได้มาจากทางอื่น เช่น ใบยินยอมจากแอปออกบิล
