@@ -1,5 +1,5 @@
 (function () {
-  const VER = '0.2.6', $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)], ls = localStorage;
+  const VER = '0.2.7', $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)], ls = localStorage;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const num = n => Number(n || 0).toLocaleString('en-US'), sg = n => (n > 0 ? '+' : n < 0 ? '−' : '') + num(Math.abs(n)), dig = s => String(s || '').replace(/\D/g, ''), toN = s => +String(s || '').replace(/[^\d.]/g, '') || 0;
   const nz = s => String(s || '').toLowerCase().replace(/[\u0E48-\u0E4C\s-]/g, '');   // ตัดวรรณยุกต์และช่องว่างตอนค้นหา
@@ -10,7 +10,7 @@
   const bdOut = s => { const p = String(s || '').split('-'); return p.length === 3 ? +p[2] + '/' + +p[1] + '/' + (+p[0] + 543) : ''; };
   function bdIn(s, any) {   // วันที่ พ.ศ. (รับ ค.ศ. และปี 2 หลักด้วย) → yyyy-mm-dd · ผิด = null · any = เป็นวันในอนาคตได้
     if (!s.trim()) return '';
-    const p = s.trim().split(/[\/\-. ]+/).map(Number); if (p.length !== 3 || p.some(isNaN)) return null;
+    const a = s.trim().split(/[\/\-. ]+/), p = a.map(Number); if (a.length !== 3 || a.includes('') || p.some(isNaN)) return null;
     const now = new Date(); let y = p[2]; if (y < 100) y += any || y <= (now.getFullYear() + 543) % 100 ? 2500 : 2400; if (y > 2400) y -= 543;
     const d = new Date(y, p[1] - 1, p[0]); return d.getMonth() === p[1] - 1 && d.getDate() === p[0] && y > 1900 && (any || d < now) ? ymd(d) : null;
   }

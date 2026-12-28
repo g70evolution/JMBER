@@ -12,7 +12,7 @@ window.JMMForm = function (C) {
     rw: () => [s('name', 'ชื่อของรางวัล', 'text', 'gift', { req: 1 }), s('pts', 'ใช้กี่แต้ม', 'num', 'star', { req: 1 }), s('qty', 'จำนวนที่มี (ชิ้น)', 'num', 'bag', { req: 1, inl: 1 }), s('cost', 'ทุนต่อชิ้น (บาท)', 'num', 'money'), s('note', 'หมายเหตุ', 'text', 'edit')]
   };
   const NAMES = [['mem', 'สมาชิก'], ['find', 'ค้นหาลูกค้า'], ['earn', 'สะสมแต้ม'], ['redeem', 'ใช้แต้ม'], ['rw', 'ของรางวัล']], LOCK = { mem: ['t1', 'fn'], find: ['t'], earn: ['amt', 'pts'], redeem: [], rw: ['name', 'pts', 'qty', 'cost'] }, ALW = { mem: ['t1', 'fn'], find: [], earn: [], redeem: [], rw: ['name', 'pts', 'qty'] };
-  const PH = { mem: { fn: 'ไม่ใส่ก็ได้', bd: 'เช่น 14/2/2538', oth: 'เช่น TikTok', addr: 'เช่น ตำบล' }, find: {}, earn: { bill: 'กันให้แต้มซ้ำ', note: 'เช่น เพื่อนมารับแทน' }, redeem: {}, rw: {} };
+  const PH = { mem: { fn: 'ไม่ใส่ก็ได้', oth: 'เช่น TikTok', addr: 'เช่น ตำบล' }, find: {}, earn: { bill: 'กันให้แต้มซ้ำ', note: 'เช่น เพื่อนมารับแทน' }, redeem: {}, rw: {} };
   const sys = (k, id) => id !== 'xfrom' && DEF[k]().some(f => f.id === id), copy = o => JSON.parse(JSON.stringify(o));
   function fix(k, L) {   // ค่าที่บันทึกไว้ + ช่องหลักที่ขาด (เผื่อรุ่นใหม่เพิ่มช่อง)
     const d = DEF[k](), o = (Array.isArray(L) ? copy(L) : d).filter(f => f && f.id && TY[f.ty]); d.forEach(f => { if (sys(k, f.id) && !o.some(x => x.id === f.id)) o.push(f); });
@@ -32,13 +32,18 @@ window.JMMForm = function (C) {
       const cur = Array.isArray(val) ? val : em ? [] : [String(val)], op = f.opts || [], oth = cur.filter(c => !op.some(q => q.v === c));
       return '<div class="fld' + hl + '" data-k="' + f.id + '" data-pick="' + f.ty + '"><span>' + lb + (f.req ? ' <em>*</em>' : '') + '</span><div class="chips">' + op.concat(f.other ? [] : oth.map(c => ({ v: c }))).map(q => '<button type="button" class="chip' + (cur.includes(q.v) ? ' on' : '') + '" aria-pressed="' + cur.includes(q.v) + '" data-fo="' + esc(q.v) + '">' + (P[q.ic] ? ic(q.ic, 17) : '') + esc(q.v) + '</button>').join('') + (f.other ? '<input type="text" class="foth" aria-label="' + lb + ' อื่นๆ" placeholder="พิมพ์เอง" value="' + esc(oth.join(', ')) + '" autocomplete="off">' : '') + '</div></div>';
     }
-    return fld(lb, f.id, f.ty === 'tel' ? tel(val) : f.ty === 'date' ? (iso(val) ? bdOut(val) : val) : val, { req: f.req, t: f.ty === 'tel' ? 'tel' : 'text', im: f.ty === 'num' ? 'decimal' : '', ph: PH[k][f.id] || (f.ty === 'date' ? 'เช่น 31/1/2570' : ''), c: ((o.cls || {})[f.id] || '') + hl });
+    if (f.ty === 'date') {   // แยก 3 ช่อง ครบแล้วเลื่อนไปช่องถัดไปเอง
+      const p = String(em ? '' : iso(val) ? bdOut(val) : val).split('/'), n = esc(f.label.replace(/ ?\(.*\)/, '')), i = (q, l, ph) => '<input type="text" inputmode="numeric" autocomplete="off" data-dt="' + q + '" aria-label="' + n + ' ' + l + '" placeholder="' + ph + '" value="' + esc(p[q] || '') + '">';
+      return '<div class="fld' + ((o.cls || {})[f.id] ? ' ' + o.cls[f.id] : '') + hl + '" role="group" aria-label="' + n + '" data-k="' + f.id + '" data-date><span>' + lb + (f.req ? ' <em>*</em>' : '') + '</span><div class="dt">' + i(0, 'วัน', 'วัน') + i(1, 'เดือน', 'เดือน') + i(2, 'ปี พ.ศ.', 'ปี พ.ศ.') + '</div></div>';
+    }
+    return fld(lb, f.id, f.ty === 'tel' ? tel(val) : val, { req: f.req, t: f.ty === 'tel' ? 'tel' : 'text', im: f.ty === 'num' ? 'decimal' : '', ph: PH[k][f.id] || '', c: ((o.cls || {})[f.id] || '') + hl });
   }
   const render = (k, v, o, L) => { o = o || {}; return rows(L || fields(k)).map(r => '<div class="fr" style="grid-template-columns:' + r.map(f => 'minmax(0,' + (r.length > 1 ? f.fw || 1 : 1) + 'fr)').join(' ') + '">' + r.map(f => one(k, f, v, o)).join('') + '</div>' + (k === 'mem' && r.some(f => f.id === 't1') ? '<div class="dw"></div>' : '')).join(''); };
 
   // ---------- อ่านค่า ---------- raw = ตามที่พิมพ์ ไม่ตรวจ · read = ตรวจแล้ว คืน {ช่องหลัก..., x, xt} หรือ null
   function get(f, box) {
     const e = $('[data-k="' + f.id + '"]', box); if (!e) return undefined; if (f.ty === 'check') return e.checked ? 'ใช่' : '';
+    if ('date' in e.dataset) { const v = $$('[data-dt]', e).map(x => x.value.trim()); return v.some(Boolean) ? v.join('/') : ''; }
     if (e.dataset.pick) { const a = $$('.on', e).map(b => b.dataset.fo), t = $('.foth', e); if (t && t.value.trim()) f.ty === 'multi' ? a.push(...t.value.split(',').map(z => z.trim()).filter(Boolean)) : a.splice(0, 9, t.value.trim()); return f.ty === 'multi' ? a : a[0] || ''; }
     return e.value.trim();
   }
@@ -48,10 +53,10 @@ window.JMMForm = function (C) {
     for (const f of shown(all)) {
       let v = get(f, box), bad = ''; if (v === undefined) continue; const skip = o.skip && o.skip(f, v);
       if (f.ty === 'tel') { v = dig(v); if (!skip && v && (v.length < 9 || v.length > 10)) bad = f.label + ' ต้องมี 9 หรือ 10 หลัก'; }
-      if (f.ty === 'date') { v = bdIn(v, !sys(k, f.id)); if (v === null) bad = f.label.replace(/ ?\(.*\)/, '') + 'ไม่ถูก ใส่แบบ 14/2/2538'; }
+      if (f.ty === 'date') { v = bdIn(v, !sys(k, f.id)); if (v === null) bad = f.label.replace(/ ?\(.*\)/, '') + 'ไม่ถูก ใส่วัน เดือน ปี พ.ศ. ให้ครบ เช่น 14 2 2538'; }
       if (f.ty === 'num' && !sys(k, f.id) && v) { if (isNaN(v.replace(/,/g, ''))) bad = f.label + ' ต้องเป็นตัวเลข'; else v = +v.replace(/,/g, ''); }
       if (!bad && !skip && f.req && (v === '' || Array.isArray(v) && !v.length)) bad = (f.ty === 'sel' || f.ty === 'multi' ? 'เลือก' : f.ty === 'check' ? 'ติ๊ก' : 'ใส่') + f.label.replace(/ ?\(.*\)/, '') + 'ก่อนนะคะ';
-      if (bad) { if (!o.quiet) { er.textContent = bad; const e = $('[data-k="' + f.id + '"]', box); (e.dataset.pick ? $('button,input', e) : e).focus(); } return null; }
+      if (bad) { if (!o.quiet) { er.textContent = bad; const e = $('[data-k="' + f.id + '"]', box); (e.dataset.pick ? $('button,input', e) : 'date' in e.dataset ? $$('input', e).find(x => !x.value) || $('input', e) : e).focus(); } return null; }
       if (sys(k, f.id)) out[f.id] = v; else if (v === '' || Array.isArray(v) && !v.length) delete out.x[f.id]; else out.x[f.id] = v;
     }
     out.xt = all.filter(f => !sys(k, f.id) && out.x[f.id] != null).map(f => f.label + ': ' + txt(f, out.x[f.id])).join(' · '); if (!o.quiet && er) er.textContent = ''; return out;
@@ -63,6 +68,16 @@ window.JMMForm = function (C) {
     b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.dispatchEvent(new Event('input', { bubbles: true }));
   });
   document.addEventListener('input', e => { if (e.target.matches('.foth')) { const w = e.target.closest('[data-pick=sel]'); if (w && e.target.value.trim()) $$('.on', w).forEach(y => { y.classList.remove('on'); y.setAttribute('aria-pressed', 'false'); }); } }, true);
+
+  // ช่องวันที่ 3 ช่อง: ตัวเลขครบ (หรือกด / . - เว้นวรรค) = ไปช่องถัดไป · ลบจนว่าง = ถอยกลับ · วางวันที่ทั้งก้อนได้
+  document.addEventListener('input', e => {
+    const t = e.target; if (!t.dataset || !t.dataset.dt) return; const q = +t.dataset.dt, I = $$('[data-dt]', t.closest('[data-date]')), raw = t.value, d = raw.replace(/\D/g, ''), a = raw.split(/\D+/).filter(Boolean);
+    const full = a.length >= 3 ? a : !q && /^\d{8}$/.test(d) ? [d.slice(0, 2), d.slice(2, 4), d.slice(4)] : null;
+    if (full) { I.forEach((x, i) => x.value = full[i].slice(0, i < 2 ? 2 : 4)); return I[2].focus(); }
+    t.value = d.slice(0, q < 2 ? 2 : 4); if (/^delete/.test(e.inputType || '') || q > 1 || !d) return;
+    if (d.length >= 2 || +d > (q ? 1 : 3) || /\D$/.test(raw)) { const n = I[q + 1]; if (d.length > 2) n.value = d.slice(2, q ? 6 : 4); n.focus(); if (d.length <= 2) n.select(); }
+  }, true);
+  document.addEventListener('keydown', e => { const t = e.target; if (e.key !== 'Backspace' || !t.dataset || !+t.dataset.dt || t.value) return; e.preventDefault(); const p = $$('[data-dt]', t.closest('[data-date]'))[+t.dataset.dt - 1]; p.focus(); p.setSelectionRange(p.value.length, p.value.length); });
 
   // ================= หน้าตั้งค่าฟอร์ม =================
   const E = () => U.fe = U.fe || { k: 'mem', L: {}, ch: {} }, cur = () => { const e = E(); return e.L[e.k] = e.L[e.k] || fields(e.k); }, isCh = () => Object.keys(E().ch).length > 0 || !!tp().r || !!tp().c;
