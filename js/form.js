@@ -38,7 +38,7 @@ window.JMMForm = function (C) {
     }
     return fld(lb, f.id, f.ty === 'tel' ? tel(val) : val, { req: f.req, t: f.ty === 'tel' ? 'tel' : 'text', im: f.ty === 'num' ? 'decimal' : '', ph: PH[k][f.id] || '', c: ((o.cls || {})[f.id] || '') + hl });
   }
-  const render = (k, v, o, L) => { o = o || {}; return rows(L || fields(k)).map(r => '<div class="fr" style="grid-template-columns:' + r.map(f => 'minmax(0,' + (r.length > 1 ? f.fw || 1 : 1) + 'fr)').join(' ') + '">' + r.map(f => one(k, f, v, o)).join('') + '</div>' + (k === 'mem' && r.some(f => f.id === 't1') ? '<div class="dw"></div>' : '')).join(''); };
+  const render = (k, v, o, L) => { o = o || {}; return rows(L || fields(k)).map(r => '<div class="fr" style="grid-template-columns:' + r.map(f => f.ty === 'date' && r.some(g => g.ty !== 'date') ? '142px' : 'minmax(0,' + (r.length > 1 ? f.fw || 1 : 1) + 'fr)').join(' ') + '">' + r.map(f => one(k, f, v, o)).join('') + '</div>' + (k === 'mem' && r.some(f => f.id === 't1') ? '<div class="dw"></div>' : '')).join(''); };
 
   // ---------- อ่านค่า ---------- raw = ตามที่พิมพ์ ไม่ตรวจ · read = ตรวจแล้ว คืน {ช่องหลัก..., x, xt} หรือ null
   function get(f, box) {
@@ -87,7 +87,7 @@ window.JMMForm = function (C) {
     const t = (a, l, g) => '<button class="sb" data-a="' + a + '" data-k="' + i + '" aria-label="' + l + ' ' + esc(f.label) + '">' + g + '</button>';
     return '<div class="fl" draggable="true" data-i="' + i + '"><span class="grip" aria-hidden="true">⋮⋮</span><span class="ico">' + ic(P[f.ic] ? f.ic : 'form', 18) + '</span><button class="fnm" data-a="ffed" data-k="' + i + '"><b>' + esc(f.label) + (f.req ? ' <em>*</em>' : '') + '</b> <span class="mu">' + TY[f.ty] + (f.opts && /sel|multi/.test(f.ty) ? ' · ' + f.opts.length + ' ตัวเลือก' : '') + '</span></button><span class="tools">'
       + (first ? '' : '<button class="sb inl' + (f.inl ? ' on' : '') + '" aria-pressed="' + !!f.inl + '" data-a="ffin" data-k="' + i + '">' + ic('up', 14) + 'บรรทัดเดียวกัน</button>')
-      + (multi ? '<span class="fwc">' + t('ffm', 'ลดส่วน', '−') + '<b>' + (f.fw || 1) + '</b>' + t('ffp', 'เพิ่มส่วน', '+') + '<span class="mu">ส่วน</span></span>' : '') + t('ffup', 'เลื่อนขึ้น', ic('up', 16)) + t('ffdn', 'เลื่อนลง', ic('down', 16)) + '</span></div>';
+      + (multi && f.ty === 'date' ? '<span class="mu">กว้างพอดีตัวเลข</span>' : multi ? '<span class="fwc">' + t('ffm', 'ลดส่วน', '−') + '<b>' + (f.fw || 1) + '</b>' + t('ffp', 'เพิ่มส่วน', '+') + '<span class="mu">ส่วน</span></span>' : '') + t('ffup', 'เลื่อนขึ้น', ic('up', 16)) + t('ffdn', 'เลื่อนลง', ic('down', 16)) + '</span></div>';
   }
   function topCard() {
     const T = tp(), A = C.adm(), sb = (a, i, l, g, x) => '<button class="sb' + (x || '') + '" data-a="' + a + '" data-k="' + i + '" aria-label="' + l + ' ' + esc(T.L[i].src) + '">' + g + '</button>';
