@@ -135,11 +135,24 @@ window.JMMAdmin = function (C) {
     bindConfirm(b, text, err, (pin, rid) => API.call('resetUndo', { rid, pin, id: l.id, confirm: text }), async () => { await C.reload(); closePop(); toast('คืนแต้มแล้ว'); }, m => undoPop(l, text, m));
   }
 
+  // ================= ลบรายชื่อที่ข้อมูลไม่ครบ ================= ซ่อนจากแอป เรียกคืนได้ · คนที่มีแต้ม มีใบหน้า หรือเซ็นยินยอมแล้วไม่ถูกลบ
+  const noT = m => !m.t1 && !m.t2, noL = m => !m.ln, PB = [['any', 'ขาดอย่างใดอย่างหนึ่ง', m => noT(m) || noL(m)], ['both', 'ขาดทั้งสองอย่าง', m => noT(m) && noL(m)]];
+  async function purgePop(k, err) {
+    const pin = await askPin(); if (!pin) return;
+    if (C.pending()) return pop(head('ลบรายชื่อที่ข้อมูลไม่ครบ', X) + '<div class="warn">ยังมีรายการที่ไม่ได้บันทึกลงชีท รอให้บันทึกครบก่อนแล้วลองใหม่</div><button class="btn" data-a="close">รับทราบ</button>');
+    const nick = m => m.nn && !noT(m), keep = m => nick(m) || m.pts || m.face || m.cons, all = C.D().M, hit = f => all.filter(m => f(m) && !keep(m)), f = PB.find(x => x[0] === k)[2], L = hit(f), nk = all.filter(m => f(m) && nick(m)).length, kn = all.filter(m => f(m) && keep(m)).length - nk, out = C.D().out || 0;
+    const b = pop(head('ลบรายชื่อที่ข้อมูลไม่ครบ', X) + '<div class="chips">' + PB.map(x => '<button class="chip' + (x[0] === k ? ' on' : '') + '" aria-pressed="' + (x[0] === k) + '" data-a="purgeby" data-k="' + x[0] + '">' + x[1] + ' ' + num(hit(x[2]).length) + '</button>').join('') + '</div>'
+      + (L.length ? '<div class="dang"><b>จะลบ ' + num(L.length) + ' คน</b> จากสมาชิก ' + num(all.length) + ' คน' + (nk ? '<br>เก็บไว้ ' + num(nk) + ' คน ที่มีชื่อเล่นกับเบอร์' : '') + (kn ? '<br>เก็บไว้ '  + num(kn) + ' คน ที่มีแต้ม มีใบหน้า หรือเซ็นยินยอมแล้ว' : '') + '<br>ประวัติจำนำและซ่อมไม่ถูกแตะ และเรียกคืนได้</div><div class="list" style="max-height:190px;overflow:auto">' + L.slice(0, 200).map(m => '<div class="li" style="min-height:44px;padding:6px 14px"><span class="f1 el">' + esc(C.full(m)) + '</span><span class="mu">' + esc(m.t1 || m.t2 || 'ไม่มีเบอร์') + '</span></div>').join('') + '</div>' + (L.length > 200 ? '<div class="mu">แสดง 200 คนแรก</div>' : '') : '<div class="empty">ไม่มีรายชื่อที่เข้าเงื่อนไขนี้</div>')
+      + (out ? '<div class="row"><span class="f1">ลบไว้ก่อนหน้านี้ ' + num(out) + ' คน</span><button class="btn sm" id="pun">เรียกคืน</button></div>' : '') + (L.length ? confirmBox('ลบรายชื่อ', 'ลบ ' + num(L.length) + ' คน', 'dr') : ''));
+    if (L.length) bindConfirm(b, 'ลบรายชื่อ', err, (p, rid) => API.call('purge', { rid, pin: p, confirm: 'ลบรายชื่อ', by: k, n: L.length }), async r => { await C.reload(); closePop(); toast('ลบแล้ว ' + num(r.n) + ' คน'); }, async m => { await C.reload(); purgePop(k, m); });
+    if (out) $('#pun', b).onclick = async e => { e.target.disabled = true; try { const r = await API.call('purgeUndo', { pin }); await C.reload(); closePop(); C.draw(); toast('เรียกคืน ' + num(r.n) + ' คนแล้ว'); } catch (x) { e.target.disabled = false; toast(x.message.replace(/^!/, '')); } };
+  }
+
   // ================= เมนู =================
   const mi = (a, k, i, c, t, d) => '<button class="li" data-a="' + a + '" data-k="' + k + '"><span class="ico ' + c + '">' + ic(i) + '</span><span class="f1"><b>' + t + '</b><span class="mu" style="display:block">' + d + '</span></span></button>';
   const vMenu = () => '<div class="row"><h1>แอดมิน</h1><button class="btn sm" data-a="lock">ออก</button></div><button class="card col bcard" data-a="adm" data-k="dash"><span class="row"><b class="f1">งบแต้มรอบนี้</b><span class="lnk">ดูแดชบอร์ด</span></span>' + budgetCard(1) + '</button><div class="list">'
     + mi('adm', 'dash', 'chart', '', 'แดชบอร์ดงบแต้ม', 'แจกไปเท่าไร คิดเป็นกี่บาท') + mi('adm', 'rules', 'star', '', 'เกณฑ์ให้แต้ม', esc(R().filter(r => +r.on).map(r => r.src).join(' '))) + mi('adm', 'rew', 'gift', '', 'ของรางวัล', 'เพิ่ม แก้ และใส่ทุนต่อชิ้น')
-    + C.formMenu(mi) + mi('import', '', 'users', 'b', 'ดึงลูกค้าเก่า', 'จากงานจำนำและซ่อม') + mi('dups', '', 'user', 'b', 'ตรวจคนซ้ำ', C.D().dup ? 'รอตรวจ ' + num(C.D().dup) + ' คู่' : 'ไม่มีคู่ที่รอตรวจ') + mi('reset', '', 'warn', 'r', 'รีแต้มทั้งหมด', 'เริ่มรอบใหม่ ทุกคนเป็น 0 แต้ม') + '</div>' + C.verLine();
+    + C.formMenu(mi) + mi('import', '', 'users', 'b', 'ดึงลูกค้าเก่า', 'จากงานจำนำและซ่อม') + mi('dups', '', 'user', 'b', 'ตรวจคนซ้ำ', C.D().dup ? 'รอตรวจ ' + num(C.D().dup) + ' คู่' : 'ไม่มีคู่ที่รอตรวจ') + mi('purge', '', 'trash', 'r', 'ลบรายชื่อที่ข้อมูลไม่ครบ', 'ไม่มีเบอร์หรือไม่มีนามสกุล' + (C.D().out ? ' ลบไว้ ' + num(C.D().out) + ' คน เรียกคืนได้' : '')) + mi('reset', '', 'warn', 'r', 'รีแต้มทั้งหมด', 'เริ่มรอบใหม่ ทุกคนเป็น 0 แต้ม') + '</div>' + C.verLine();
   const vLock = () => '<div class="card col" style="align-items:center;text-align:center;padding:26px 14px"><span class="ico" style="width:56px;height:56px">' + ic('gear', 28) + '</span><h1>หน้าแอดมิน</h1><div class="mu">ต้องใส่รหัสแอดมินก่อนเข้า ไม่ใช้งาน 10 นาทีจะล็อกเอง</div><button class="btn p" data-a="unlock">ใส่รหัส</button></div>' + C.verLine();
   const open = () => { if (U.av === 'dash' || U.av === 'menu' || U.av === 'rew' || U.av === 'rules') loadDash(); };
   U.dr = '6'; U.dp = [ymd(mAdd(0)), today()]; U.av = 'menu'; U.ta = '800'; U.ts = '';
@@ -149,7 +162,7 @@ window.JMMAdmin = function (C) {
     enter: async () => { U.av = 'menu'; if (await askPin()) { if (U.v !== 'adm') return; C.draw(); open(); } },
     A: {
       adm: k => { U.av = k; C.draw(); scrollTo(0, 0); open(); }, unlock: async () => { if (await askPin()) { C.draw(); open(); } }, lock: () => { C.lock(); U.av = 'menu'; U.dash = U.db = U.cost = null; A_use(); },
-      ruleedit: k => ruleEdit(k), trysrc: k => { U.ts = k; $('#try').innerHTML = tryOut(); }, budget: budgetPop, dashre: () => { U.de = ''; C.draw(); loadDash(); }, reset: () => resetPop(),
+      ruleedit: k => ruleEdit(k), trysrc: k => { U.ts = k; $('#try').innerHTML = tryOut(); }, budget: budgetPop, dashre: () => { U.de = ''; C.draw(); loadDash(); }, reset: () => resetPop(), purge: () => purgePop('any'), purgeby: k => purgePop(k),
       ruledef: () => { const b = pop(head('ใช้ค่าเริ่มต้น', X) + '<div>เกณฑ์ที่ตั้งไว้ทั้งหมดจะถูกแทนด้วยค่าเริ่มต้น แต้มที่ลูกค้าได้ไปแล้วไม่เปลี่ยน</div><div class="g2"><button class="btn" data-a="close">ยกเลิก</button><button class="btn p" id="rd">ใช้ค่าเริ่มต้น</button></div>'); $('#rd', b).onclick = () => saveRules(DEF()); },
       dr: k => { U.dr = k; C.draw(); loadDash(); }
     },
