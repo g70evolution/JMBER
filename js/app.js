@@ -1,5 +1,5 @@
 (function () {
-  const VER = '0.2.3', $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)], ls = localStorage;
+  const VER = '0.2.4', $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)], ls = localStorage;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const num = n => Number(n || 0).toLocaleString('en-US'), sg = n => (n > 0 ? '+' : n < 0 ? '−' : '') + num(Math.abs(n)), dig = s => String(s || '').replace(/\D/g, ''), toN = s => +String(s || '').replace(/[^\d.]/g, '') || 0;
   const nz = s => String(s || '').toLowerCase().replace(/[\u0E48-\u0E4C\s-]/g, '');   // ตัดวรรณยุกต์และช่องว่างตอนค้นหา
@@ -72,7 +72,7 @@
   }
 
   // ================= สถานะหน้าจอ =================
-  const U = { v: 'use', q: { t: '', n: '' }, sel: '', step: '', tab: 'earn', e: null, rw: '', ok: null, prof: '', ptab: 'info', pf: 'all', h: {}, mq: ['', '', ''], ms: ['last', -1], mn: 60, lq: ['', '', ''], ls: ['at', -1], lf: 'all', ln: 60, rq: ['', ''], rs: ['pts', 1], err: '' };
+  const U = { v: 'use', q: { t: '', n: '' }, sel: '', tab: 'earn', e: null, rw: '', ok: null, prof: '', ptab: 'info', pf: 'all', h: {}, mq: ['', '', ''], ms: ['last', -1], mn: 60, lq: ['', '', ''], ls: ['at', -1], lf: 'all', ln: 60, rq: ['', ''], rs: ['pts', 1], err: '' };
   const M = id => D.M.find(m => m.id === id), wide = () => innerWidth >= 900;
   const rules = () => D.rules.filter(r => +r.on).sort((a, b) => a.ord - b.ord), ruleOf = s => D.rules.find(x => x.src === s), calc = (s, a) => ADM.rule.calc(ruleOf(s), a);
   const chips = (a, L, on) => '<div class="chips">' + L.map(x => '<button class="chip' + (x[0] === on ? ' on' : '') + '" aria-pressed="' + (x[0] === on) + '" data-a="' + a + '" data-k="' + esc(x[0]) + '">' + esc(x[1]) + '</button>').join('') + '</div>';
@@ -82,7 +82,7 @@
   const memRow = (m, a, on, ex) => '<button class="li' + (on ? ' on' : '') + '" data-a="' + a + '" data-id="' + m.id + '">' + av(m) + '<span class="f1"><span class="b el" style="display:block">' + esc(full(m)) + '</span><span class="mu">' + esc([ex, tel(m.t1) || 'ไม่มีเบอร์', m.src].filter(Boolean).join(' · ')) + '</span></span><span class="pt m">' + num(m.pts) + '<small>แต้ม</small></span></button>';
   const fld = (l, k, v, o) => { o = o || {}; return '<label class="fld ' + (o.c || '') + '"><span>' + l + (o.req ? ' <em>*</em>' : '') + '</span><input type="' + (o.t || 'text') + '" data-k="' + k + '" value="' + esc(v) + '" placeholder="' + esc(o.ph || '') + '"' + (o.im ? ' inputmode="' + o.im + '"' : '') + ' autocomplete="off"></label>'; };
   // ฟอร์มสมาชิก: ช่องตามที่แอดมินตั้ง (js/form.js) · ask = เน้นช่องที่ยังว่างให้ถามลูกค้า
-  const memForm = (m, ask) => '<div class="col">' + FORM.render('mem', Object.assign({}, m, { fn: m.fn === NONAME ? '' : m.fn }), { hl: f => ask && (f.req || ['ln', 'nn', 'bd'].includes(f.id) || !FORM.sys('mem', f.id)) }) + '</div><div class="err" role="alert"></div>';
+  const memForm = m => '<div class="col">' + FORM.render('mem', Object.assign({}, m, { fn: m.fn === NONAME ? '' : m.fn })) + '</div><div class="err" role="alert"></div>';
   function readForm(box, old, quiet) {   // คืนข้อมูลที่กรอก หรือ null ถ้ายังไม่ถูก
     const r = FORM.read('mem', box, old, { quiet, skip: (f, v) => f.id === 'fn' ? old.fn === NONAME && !v : !!old.id && (f.id === 't1' || f.id === 't2') && dig(v) === (old[f.id] || '') });
     if (!r) return null; if (!r.fn && old.fn === NONAME) r.fn = NONAME; if ('cons' in r) r.cons = r.cons ? old.cons || ymd(new Date()) : ''; return r;
@@ -116,7 +116,6 @@
     const m = M(U.sel); if (!m) return wide() ? '<div class="card empty">ข้อมูลลูกค้าและแต้มจะแสดงตรงนี้</div>' : '';
     if (U.ok) return '<div class="card col" style="text-align:center;align-items:center;padding:24px 14px"><span class="av" style="width:60px;height:60px">' + ic('check', 32) + '</span><h1>' + esc(U.ok.t) + '</h1><div>' + esc(full(m)) + ' มี <b>' + num(m.pts) + '</b> แต้ม</div></div><button class="btn p xl" data-a="next">ลูกค้าคนต่อไป</button><button class="btn" data-a="again">ทำรายการกับคนนี้ต่อ</button>';
     const card = cardView(m, ADM.top().card, true);
-    if (U.step === 'confirm') return card + '<div class="card col" id="cf"><h2>ตรวจข้อมูลกับลูกค้า</h2><div class="mu">ช่องสีเหลืองยังว่าง ถามเพิ่มแล้วกรอกได้เลย</div>' + memForm(m, 1) + faceBtn(m) + '<button class="btn p xl" data-a="confirm">ข้อมูลถูกต้อง ไปต่อ</button></div>';
     let h = card + seg('tab', [['earn', 'สะสมแต้ม'], ['redeem', 'ใช้แต้ม']], U.tab);
     if (U.tab === 'earn') {
       const r0 = (rules()[0] || {}).src || '', e = U.e = U.e || { src: r0, amt: '', pts: calc(r0, 0) || '', man: false, bill: '', note: '', x: {} }, tp = ADM.top(), lb = ADM.msgOf(e.src, tp).lb;
@@ -143,7 +142,7 @@
   const QID = { t: 'qt', n: 'qn', l: 'ql' };
   const findBox = (L, face, q, live) => { const R = FORM.rows(L); return '<div class="col">' + R.map((r, i) => { const last = i === R.length - 1, b = (a, l, g) => '<button class="ib"' + (live ? ' data-a="' + a + '"' : '') + ' aria-label="' + l + '">' + ic(g) + '</button>'; return '<div class="fr" style="align-items:center;gap:8px;grid-template-columns:' + r.map(f => 'minmax(0,' + (r.length > 1 ? f.fw || 1 : 1) + 'fr)').join(' ') + (last ? ' auto' + (+face ? ' auto' : '') : '') + '">' + r.map(f => '<input type="' + (f.id === 't' ? 'tel" class="tel' : 'text') + '"' + (live ? ' id="' + QID[f.id] + '"' : '') + ' aria-label="' + esc(f.label) + '" placeholder="' + esc(f.label) + '" value="' + esc(q[f.id] || '') + '" autocomplete="off">').join('') + (last ? (+face ? b('faceFind', 'ค้นด้วยใบหน้า', 'face') : '') + b('next', 'ล้างค้นหา', 'trash') : '') + '</div>'; }).join('') + '</div>'; };
   const CARDX = () => FORM.fields('mem').filter(f => !['fn', 'ln', 'nn', 'cons'].includes(f.id)).map(f => [f.id, f.label.replace(/ ?\(.*\)/, ''), m => FORM.txt(f, FORM.sys('mem', f.id) ? m[f.id] : (m.x || {})[f.id])]).concat([['id', 'รหัสสมาชิก', m => /^M/.test(m.id) ? m.id : ''], ['src', 'ที่มา', m => m.src], ['last', 'มาล่าสุด', m => m.last ? 'มาล่าสุด ' + dmy(m.last) : '']]);
-  const cardView = (m, c, live) => { const t = CARDX().filter(x => (c.show || []).includes(x[0])).map(x => x[2](m)).filter(Boolean).join(' · '); return '<div class="card row" style="gap:12px">' + av(m) + '<div class="f1"><div class="b el">' + esc(full(m)) + '</div>' + (t ? '<div class="mu">' + esc(t) + '</div>' : '') + (+c.hist ? '<button class="lnk"' + (live ? ' data-a="prof" data-id="' + m.id + '"' : '') + '>ดูประวัติลูกค้า</button>' : '') + '</div><div class="pt">' + num(m.pts) + '<small>' + esc(c.pl || 'แต้ม') + '</small></div></div>'; };
+  const cardView = (m, c, live) => { const t = CARDX().filter(x => (c.show || []).includes(x[0])).map(x => x[2](m)).filter(Boolean).join(' · '); return '<div class="card row" style="gap:12px">' + av(m) + '<div class="f1"><div class="b el">' + esc(full(m)) + '</div>' + (t ? '<div class="mu">' + esc(t) + '</div>' : '') + '<div class="row clk">' + (+c.hist ? '<button class="lnk"' + (live ? ' data-a="prof" data-id="' + m.id + '"' : '') + '>ดูประวัติลูกค้า</button>' : '') + '<button class="lnk"' + (live ? ' data-a="edit" data-id="' + m.id + '"' : '') + '>แก้ไขข้อมูล</button></div></div><div class="pt">' + num(m.pts) + '<small>' + esc(c.pl || 'แต้ม') + '</small></div></div>'; };
   const vUse = () => '<div class="lcol">' + head('สะสม / ใช้แต้ม') + findBox(FORM.fields('find'), ADM.top().face, U.q, true) + '<div id="hits" class="col">' + useHits() + '</div></div><div class="rcol" id="panel">' + usePanel() + '</div>';
 
   // ================= หน้า สมาชิก + ประวัติลูกค้า =================
@@ -202,13 +201,14 @@
   function soft() {   // วาดใหม่โดยไม่ทับช่องที่กำลังพิมพ์
     const f = document.activeElement, typing = f && /INPUT|TEXTAREA/.test(f.tagName) && $('#main').contains(f);
     if (!loaded) return draw();
-    if (U.v === 'use' && $('#hits')) { $('#hits').innerHTML = useHits(); if (U.step !== 'confirm' && !(typing && $('#panel').contains(f))) $('#panel').innerHTML = usePanel(); return; }
+    if (U.v === 'use' && $('#hits')) { $('#hits').innerHTML = useHits(); if (!(typing && $('#panel').contains(f))) $('#panel').innerHTML = usePanel(); return; }
     if (typing) { const p = { mem: ['#ml', memList], log: ['#ll', logList], adm: ['#rl', rwList] }[U.v]; if (p && $(p[0])) $(p[0]).innerHTML = p[1](); return; }
     const y = scrollY; draw(); scrollTo(0, y);
   }
   const panel = () => { $('#panel').innerHTML = usePanel(); $('#hits').innerHTML = useHits(); };
-  function pick(id, step) { U.sel = id; U.step = step || 'confirm'; U.tab = 'earn'; U.e = null; U.rw = U.rn = U.rp = U.rwh = ''; U.rm = 'rw'; U.rx = {}; U.ok = null; const m = M(id); if (m && !dig(U.q.t) && m.t1) { U.q.t = tel(m.t1); const i = $('#qt'); if (i) i.value = U.q.t; } }
-  const clear = () => { U.q = { t: '', n: '', l: '' }; U.sel = U.step = U.rw = ''; U.e = U.ok = null; };
+  function pick(id) { U.sel = id;   // เลือกลูกค้าแล้วเข้าหน้าสะสม/ใช้แต้มทันที แก้ข้อมูลกดปุ่ม แก้ไข บนการ์ด
+    U.tab = 'earn'; U.e = null; U.rw = U.rn = U.rp = U.rwh = ''; U.rm = 'rw'; U.rx = {}; U.ok = null; const m = M(id); if (m && !dig(U.q.t) && m.t1) { U.q.t = tel(m.t1); const i = $('#qt'); if (i) i.value = U.q.t; } }
+  const clear = () => { U.q = { t: '', n: '', l: '' }; U.sel = U.rw = ''; U.e = U.ok = null; };
 
   // ================= ป๊อปอัพ =================
   let onClose = null, PIN = '', pinAt = 0, last = null;
@@ -229,7 +229,7 @@
       const r = readForm(b, m); if (!r) return; closePop();
       if (m.id) { const c = diff(r, m); if (c) send('memSave', { m: Object.assign({ id: m.id }, c) }); toast('บันทึกแล้ว'); return draw(); }
       const o = send('memSave', { m: r }, { tmp: 'new-' + uid() }); toast('เพิ่มสมาชิกแล้ว');
-      if (U.v === 'use') { pick(o.tmp, 'points'); U.q = { t: tel(r.t1), n: '', l: '' }; } else { U.prof = o.tmp; U.ptab = 'info'; U.h[o.tmp] = { n: {}, L: [] }; } draw();
+      if (U.v === 'use') { pick(o.tmp); U.q = { t: tel(r.t1), n: '', l: '' }; } else { U.prof = o.tmp; U.ptab = 'info'; U.h[o.tmp] = { n: {}, L: [] }; } draw();
     };
   }
   function dupWarn(b, m) {
@@ -299,12 +299,11 @@
     if (ck) ck.onchange = () => bt.disabled = !ck.checked;
     bt.onclick = async () => {
       const vec = await shoot('ถ่ายใบหน้า ' + esc(nm(m)), 5); if (!vec) return; const w = pop(head('ถ่ายใบหน้า', X) + '<div class="empty">กำลังบันทึก…</div>');
-      try { let k = id; if (!/^M/.test(k)) { for (let i = 0; i < 40 && Q.some(o => o.tmp === id); i++) await new Promise(r => setTimeout(r, 500)); k = [U.sel, U.prof].find(x => /^M/.test(x) && M(x) && M(x).t1 === m.t1); if (!k) throw new Error('ข้อมูลสมาชิกยังบันทึกไม่เสร็จ ลองถ่ายอีกครั้ง'); } await API.call('faceSave', { rid: uid(), id: k, vec, cons: 1 }); up(B.M, k, { face: 1 }); keepB(); view(); if (w.isConnected) closePop(); toast('บันทึกใบหน้าแล้ว'); faceUi(k); }
+      try { let k = id; if (!/^M/.test(k)) { for (let i = 0; i < 40 && Q.some(o => o.tmp === id); i++) await new Promise(r => setTimeout(r, 500)); k = [U.sel, U.prof].find(x => /^M/.test(x) && M(x) && M(x).t1 === m.t1); if (!k) throw new Error('ข้อมูลสมาชิกยังบันทึกไม่เสร็จ ลองถ่ายอีกครั้ง'); } await API.call('faceSave', { rid: uid(), id: k, vec, cons: 1 }); up(B.M, k, { face: 1 }); keepB(); view(); if (w.isConnected) closePop(); toast('บันทึกใบหน้าแล้ว'); soft(k); }
       catch (e) { if (w.isConnected) pop(head('บันทึกใบหน้าไม่ได้', X) + '<div class="warn">' + esc(e.message.replace(/^!/, '')) + '</div><button class="btn" data-a="faceSave" data-id="' + esc(id) + '">ลองใหม่</button>'); }
     };
   }
-  function faceUi(id) { const c = $('#cf'), m = M(id); if (c && U.sel === id) { $$('[data-a=faceSave],[data-a=faceDel]', c).forEach(x => (x.closest('.row') || x).remove()); $('[data-a=confirm]', c).insertAdjacentHTML('beforebegin', faceBtn(m)); } else soft(); }
-  function faceDel(id) { const b = pop(head('ลบข้อมูลใบหน้า', X) + '<div>ลบใบหน้าของ ' + esc(nm(M(id))) + ' ออกจากระบบ ข้อมูลอื่นและแต้มยังอยู่ครบ</div><div class="err" role="alert"></div><div class="g2"><button class="btn" data-a="close">ไม่ลบ</button><button class="btn r" id="fd">ลบใบหน้า</button></div>'); $('#fd', b).onclick = async e => { e.target.disabled = true; try { await API.call('faceDel', { rid: uid(), id }); up(B.M, id, { face: 0 }); keepB(); view(); closePop(); toast('ลบใบหน้าแล้ว'); faceUi(id); } catch (x) { $('.err', b).textContent = x.message; e.target.disabled = false; } }; }
+  function faceDel(id) { const b = pop(head('ลบข้อมูลใบหน้า', X) + '<div>ลบใบหน้าของ ' + esc(nm(M(id))) + ' ออกจากระบบ ข้อมูลอื่นและแต้มยังอยู่ครบ</div><div class="err" role="alert"></div><div class="g2"><button class="btn" data-a="close">ไม่ลบ</button><button class="btn r" id="fd">ลบใบหน้า</button></div>'); $('#fd', b).onclick = async e => { e.target.disabled = true; try { await API.call('faceDel', { rid: uid(), id }); up(B.M, id, { face: 0 }); keepB(); view(); closePop(); toast('ลบใบหน้าแล้ว'); soft(); } catch (x) { $('.err', b).textContent = x.message; e.target.disabled = false; } }; }
 
   // ================= แอดมิน (js/admin.js) และฟอร์ม (js/form.js) =================
   const FORM = JMMForm({ $, $$, P, esc, ic, U, X, head, pop: (h, c) => pop(h, c), closePop: () => closePop(), toast, uid, fld, dig, toN, num, tel, bdOut, bdIn, chips, send, askPin: () => askPin(), draw: () => draw(), D: () => D, icPick: v => ADM.icPick(v), adm: () => ADM, findBox: (...a) => findBox(...a), cardView: (...a) => cardView(...a), cardX: () => CARDX(), seg: (...a) => seg(...a) });
@@ -316,7 +315,6 @@
     pick: (k, id) => { pick(id); draw(); scrollTo(0, 0); }, next: () => { clear(); draw(); scrollTo(0, 0); $('#qt').focus(); }, again: () => { U.ok = null; U.e = null; U.rw = ''; panel(); },
     uselk: k => { const x = U.lk.L[+k]; editPop({ fn: x.fn === NONAME ? '' : x.fn, ln: x.ln, t1: x.t1 || U.lk.t, t2: x.t2 }); }, memDel: (k, id) => memDel(id),
     new: () => editPop({ t1: U.v === 'use' && !isBd(U.q.t) ? dig(U.q.t) : '', fn: U.v === 'use' ? U.q.n.trim() : '', ln: U.v === 'use' ? (U.q.l || '').trim() : '' }), edit: (k, id) => editPop(M(id)), usedup: (k, id) => { closePop(); if (U.v === 'use') pick(id); else { U.prof = id; hist(id); } draw(); },
-    confirm: () => { const m = M(U.sel), r = readForm($('#cf'), m); if (!r) return; const c = diff(r, m); if (c) { send('memSave', { m: Object.assign({ id: m.id }, c) }); toast('บันทึกข้อมูลที่แก้แล้ว'); } U.step = 'points'; panel(); scrollTo(0, 0); },
     tab: k => { U.tab = k; panel(); }, src: k => { U.e.src = k; if (!U.e.man) U.e.pts = calc(k, toN(U.e.amt)) || ''; panel(); }, rwpick: (k, id) => { U.rw = U.rw === id ? '' : id; panel(); },
     earn: () => {
       const m = M(U.sel), e = U.e, p = Math.floor(toN(e.pts)), er = $('#ef .err'); if (p < 1) { const u = ruleOf(e.src); er.textContent = toN(e.amt) > 0 && u && u.kind === 'per' && toN(e.amt) < u.per ? 'ยอดไม่ถึง ' + num(u.per) + ' บาท ยังไม่ได้แต้มค่ะ' : 'ใส่' + (ADM.msgOf(e.src, ADM.top()).lb || 'ยอดเงิน').replace(/ ?\(.*\)/, '') + 'หรือแต้มก่อนนะคะ'; return $('#ef [data-k=amt]').focus(); }
@@ -327,7 +325,7 @@
     redeemOwn: () => { const m = M(U.sel), p = Math.floor(toN(U.rp)); if (p < 1 || p > m.pts) return panel(); const f = FORM.read('redeem', $('#rf'), null); if (!f) return; const note = [(U.rwh || '').trim(), f.note].filter(Boolean).join(' · '); U.rx = {}; U.rn = U.rp = U.rwh = ''; const o = send('redeem', { id: m.id, pts: p, note, x: f.x, xt: f.xt }, { cost: p }); U.ok = { t: 'ใช้ ' + num(p) + ' แต้มแล้ว', rid: o.d.rid, id: m.id }; delete U.h[m.id]; panel(); scrollTo(0, 0); },
     redeem: () => { const m = M(U.sel), w = D.rewards.find(x => x.id === U.rw); if (!w || w.pts > m.pts || w.qty < 1) return panel(); const f = FORM.read('redeem', $('#rf'), null); if (!f) return; U.rx = {}; U.rn = ''; const o = send('redeem', { id: m.id, rw: w.id, qty: 1, note: f.note || '', x: f.x, xt: f.xt }, { cost: w.pts }); U.ok = { t: 'แลก' + w.name + 'แล้ว', rid: o.d.rid, id: m.id }; U.rw = ''; delete U.h[m.id]; panel(); scrollTo(0, 0); },
     prof: (k, id) => { U.v = 'mem'; U.prof = id; U.ptab = 'info'; U.pf = 'all'; if (!U.h[id] || U.h[id].err) delete U.h[id]; draw(); if (!wide()) scrollTo(0, 0); hist(id); }, back: () => { U.prof = ''; draw(); }, ptab: k => { U.ptab = k; draw(); }, pf: k => { U.pf = k; draw(); }, rehist: (k, id) => { delete U.h[id]; draw(); hist(id); },
-    go: (k, id) => { clear(); U.v = 'use'; pick(id, 'points'); U.tab = k; draw(); scrollTo(0, 0); },
+    go: (k, id) => { clear(); U.v = 'use'; pick(id); U.tab = k; draw(); scrollTo(0, 0); },
     clr: k => { U[k] = U[k].map(() => ''); draw(); }, more: k => { U[k] += 60; $('#ml').innerHTML = memList(); }, lf: k => { U.lf = k; draw(); }, tx: (k, id) => txPop(id),
     older: async (k, id, b) => { b.disabled = true; try { const t = B.tx.length ? B.tx.reduce((a, x) => x.at < a ? x.at : a, B.tx[0].at) : new Date().toISOString(), r = await API.call('log', { before: t, limit: 100 }); r.forEach(x => { if (!B.tx.some(y => y.id === x.id)) B.tx.push(x); }); U.lend = r.length < 100; U.ln += 100; view(); soft(); } catch (e) { toast(e.message); b.disabled = false; } },
     rwedit: (k, id) => rwEdit(id), import: importPop, dups: dupsPop, faceFind, faceSave: (k, id) => faceSave(id), faceDel: (k, id) => faceDel(id), facepick: (k, id) => { closePop(); clear(); pick(id); draw(); scrollTo(0, 0); },
@@ -340,7 +338,7 @@
   document.addEventListener('input', e => {
     const t = e.target; if (ADM.input(t)) return;
     if (t.id === 'qt' || t.id === 'qn' || t.id === 'ql') {
-      U.q[t.id.slice(1)] = t.value; U.sel = U.step = ''; U.ok = null; const d = dig(U.q.t), x = d.length === 10 && !isBd(U.q.t) ? byTel(d) : [];
+      U.q[t.id.slice(1)] = t.value; U.sel = ''; U.ok = null; const d = dig(U.q.t), x = d.length === 10 && !isBd(U.q.t) ? byTel(d) : [];
       if (t.id === 'qt' && !isBd(t.value) && d.length === 10 && !x.length) API.call('lookup', { t: d }).then(L => { const own = L.filter(q => q.id); if (own.length) { own.forEach(q => up(B.M, q.id, q)); keepB(); view(); if (U.v === 'use' && !U.sel && dig(U.q.t) === d) { if (own.length === 1) pick(own[0].id); panel(); } return; } U.lk = { t: d, L }; if (U.v === 'use' && !U.sel && $('#hits')) $('#hits').innerHTML = useHits(); }, () => 0);   // ลูกค้าจำนำ/ซ่อมรายใหม่ที่ยังไม่ได้ดึงมา
       if (t.id === 'qt' && x.length === 1) { pick(x[0].id); t.blur(); }   // เบอร์ครบและตรงคนเดียว เปิดข้อมูลให้ยืนยันทันที
       return panel();
@@ -349,7 +347,6 @@
     if (t.closest('#of')) { if (t.dataset.k === 'op') { U.rp = t.value; $('#ob').innerHTML = ownBar(M(U.sel)); } else U.rwh = t.value; return; }
     if (t.closest('#rf')) { U.rx = FORM.raw('redeem', $('#rf')); if (t.dataset.k === 'note') U.rn = t.value; }
     if (t.closest('#ef')) { const k = t.dataset.k, s = U.e; if (k && FORM.sys('earn', k)) s[k] = t.value; s.x = FORM.raw('earn', $('#ef')); if (k === 'pts') s.man = !!t.value; if (k === 'amt' && !s.man) { s.pts = calc(s.src, toN(t.value)) || ''; $('#ef [data-k=pts]').value = s.pts; } $('#ef .err').textContent = ''; $('#ef [data-a=earn]').textContent = earnT(M(U.sel)); }
-    if (t.closest('#cf')) { const m = M(U.sel), b = $('#cf'); dupWarn(b, m); const l = t.closest('.fld'); if (l && (t.value || t.dataset.fo)) l.classList.remove('hl'); const r = readForm(b, m, true); $('[data-a=confirm]', b).textContent = r && !diff(r, m) ? 'ข้อมูลถูกต้อง ไปต่อ' : 'บันทึกที่แก้ แล้วไปต่อ'; }
   });
   let w0 = wide(); addEventListener('resize', () => { if (w0 !== wide()) { w0 = wide(); draw(); } });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { pump(); refresh(true); } }); setInterval(() => { if (!document.hidden && !$('.pop')) refresh(true); }, 180000); addEventListener('online', () => { wait = 2000; pump(); });

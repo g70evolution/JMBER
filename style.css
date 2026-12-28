@@ -62,3 +62,4 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th{f
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 .warn.msg{white-space:pre-line}.warn.msg::first-line{font-weight:700}.offj .fnm,.offj .ico{opacity:.5}textarea{height:auto;padding:9px 11px;resize:vertical;display:block}
 .ctn{display:contents}.sum{z-index:5}.sum>.err:empty{display:none}@media(max-width:899px){html{scroll-padding-bottom:calc(160px + env(safe-area-inset-bottom))}}
+.clk{gap:0 18px;flex-wrap:wrap}.clk .lnk{min-height:36px}
