@@ -1,5 +1,5 @@
 (function () {
-  const VER = '0.2.7', $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)], ls = localStorage;
+  const VER = '0.2.8', $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)], ls = localStorage;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const num = n => Number(n || 0).toLocaleString('en-US'), sg = n => (n > 0 ? '+' : n < 0 ? '−' : '') + num(Math.abs(n)), dig = s => String(s || '').replace(/\D/g, ''), toN = s => +String(s || '').replace(/[^\d.]/g, '') || 0;
   const nz = s => String(s || '').toLowerCase().replace(/[\u0E48-\u0E4C\s-]/g, '');   // ตัดวรรณยุกต์และช่องว่างตอนค้นหา
@@ -358,6 +358,18 @@
   });
   let w0 = wide(); addEventListener('resize', () => { if (w0 !== wide()) { w0 = wide(); draw(); } });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { pump(); refresh(true); } }); setInterval(() => { if (!document.hidden && !$('.pop')) refresh(true); }, 180000); addEventListener('online', () => { wait = 2000; pump(); });
+  // คีย์บอร์ดมือถือขึ้น: แถบเมนูล่าง (fixed) จะลอยขึ้นมากลางจอเหนือคีย์บอร์ด → ซ่อนไว้ระหว่างพิมพ์ (body.kb)
+  (() => {
+    if (!matchMedia('(pointer:coarse)').matches) return;   // คอมไม่มีคีย์บอร์ดจอ
+    const vv = window.visualViewport, typing = e => !!e && (e.tagName === 'TEXTAREA' || e.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|file|color|range|date)$/.test(e.type));
+    let W = 0, H = 0, soon = 0, tm = 0;
+    const set = () => {   // H = ความสูงจอตอนไม่มีคีย์บอร์ด · soon = เพิ่งแตะช่องพิมพ์ คีย์บอร์ดกำลังขึ้น ซ่อนไว้ก่อน
+      const h = vv ? vv.height * vv.scale : innerHeight; if (innerWidth !== W) { W = innerWidth; H = 0; } H = Math.max(H, h);
+      document.body.classList.toggle('kb', H - h > 140 || typing(document.activeElement) && Date.now() < soon);
+    };
+    document.addEventListener('focusin', e => { if (!typing(e.target)) return; soon = Date.now() + 800; set(); clearTimeout(tm); tm = setTimeout(set, 850); });
+    document.addEventListener('focusout', () => setTimeout(set, 60)); addEventListener('resize', set); if (vv) vv.addEventListener('resize', set); set();
+  })();
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
 
   $('#demo').hidden = !API.DEMO; view(); draw(); bar(); if (Q.length) pump(); else refresh();
